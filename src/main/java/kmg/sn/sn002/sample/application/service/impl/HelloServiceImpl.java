@@ -2,7 +2,7 @@ package kmg.sn.sn002.sample.application.service.impl;
 
 import org.springframework.stereotype.Service;
 
-import kmg.sn.sn002.sample.application.service.HelloService;
+import kmg.sn.sn002.sample.presentation.service.HelloService;
 
 /**
  * Hello サービスの実装

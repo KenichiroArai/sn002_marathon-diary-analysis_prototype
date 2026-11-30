@@ -1,4 +1,4 @@
-import { HelloMessage } from "@/features/sample/HelloMessage";
+import { HelloMessage } from "@/features/sample";
 
 export default function HomePage() {
   return (

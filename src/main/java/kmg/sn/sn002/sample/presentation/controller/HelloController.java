@@ -4,8 +4,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import kmg.sn.sn002.sample.application.service.HelloService;
 import kmg.sn.sn002.sample.presentation.dto.HelloResponse;
+import kmg.sn.sn002.sample.presentation.service.HelloService;
 
 /**
  * Hello のコントローラ（配線確認用のサンプル）
@@ -51,13 +51,11 @@ public class HelloController {
     @GetMapping("/hello")
     public HelloResponse getHello() {
 
-        HelloResponse result = null;
-
         /* メッセージの取得 */
         final String message = this.helloService.getHelloMessage();
 
         /* レスポンスの作成 */
-        result = new HelloResponse(message);
+        final HelloResponse result = new HelloResponse(message);
 
         return result;
 

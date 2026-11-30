@@ -10,7 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import kmg.sn.sn002.sample.application.service.HelloService;
+import kmg.sn.sn002.sample.presentation.service.HelloService;
 
 /**
  * {@link HelloController} のテスト

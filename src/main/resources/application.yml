@@ -1,6 +1,10 @@
 spring:
   application:
     name: sn002_marathon-diary-analysis_prototype
+  messages:
+    basename: messages,messages-log
+    encoding: UTF-8
+    fallback-to-system-locale: false
 
 server:
   port: 8080

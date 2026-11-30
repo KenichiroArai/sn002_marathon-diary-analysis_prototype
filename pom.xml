@@ -23,6 +23,7 @@
         <java.version>25</java.version>
         <kmg-core.version>0.3.1</kmg-core.version>
         <kmg-fund.version>0.3.1</kmg-fund.version>
+        <archunit.version>1.4.1</archunit.version>
 
         <!-- フロントエンド（Next.js）のビルド設定 -->
         <frontend.directory>${project.basedir}/frontend</frontend.directory>
@@ -77,6 +78,14 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- 層間ルールの検査 -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
