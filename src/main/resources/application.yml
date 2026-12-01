@@ -8,3 +8,12 @@ spring:
 
 server:
   port: 8080
+
+# Excel 内の不正なハイパーリンク関係 URI を読むときの POI ERROR を抑える
+logging:
+  level:
+    org.apache.poi.openxml4j.opc.PackageRelationshipCollection: "OFF"
+
+sn002:
+  diary:
+    root-dir: ${MARATHON_DIARY_ROOT_DIR:}

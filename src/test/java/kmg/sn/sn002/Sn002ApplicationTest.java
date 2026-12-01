@@ -6,6 +6,8 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.boot.SpringApplication;
 
+import kmg.sn.sn002.infrastructure.env.EnvFileLoader;
+
 /**
  * {@link Sn002Application} のテスト
  *
@@ -67,7 +69,8 @@ public class Sn002ApplicationTest {
         };
 
         /* 準備 */
-        try (MockedStatic<SpringApplication> testMockSpringApplication = Mockito.mockStatic(SpringApplication.class)) {
+        try (MockedStatic<EnvFileLoader> testMockEnv = Mockito.mockStatic(EnvFileLoader.class);
+            MockedStatic<SpringApplication> testMockSpringApplication = Mockito.mockStatic(SpringApplication.class)) {
 
             /* テスト対象の実行 */
             Sn002Application.main(expectedArgs);
@@ -75,6 +78,7 @@ public class Sn002ApplicationTest {
             /* 検証の準備 */
 
             /* 検証の実施 */
+            testMockEnv.verify(EnvFileLoader::load);
             testMockSpringApplication.verify(() -> SpringApplication.run(Sn002Application.class, expectedArgs));
 
         }

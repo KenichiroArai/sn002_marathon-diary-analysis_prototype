@@ -21,6 +21,7 @@ Spring Boot（バックエンド）と Next.js（フロントエンド）を 1 �
 - Java 25 / Spring Boot 4.1.1（Spring MVC）
 - Maven（frontend-maven-plugin で Next.js のビルドも実行）
 - Next.js 16 / React 19 / TypeScript
+- Apache POI（Excel 読取）
 - 基盤ライブラリ: kmg-core / kmg-fund
 - テスト: JUnit 5 / MockMvc / JaCoCo（行・分岐カバレッジ 100%）
 
@@ -30,6 +31,19 @@ Spring Boot（バックエンド）と Next.js（フロントエンド）を 1 �
 - Maven 3.9 以降
 - kmg-core / kmg-fund（GitHub Packages から取得するため `~/.m2/settings.xml` に認証情報が必要）
 - Node.js は不要（Maven がプロジェクト内の `frontend/node/` に Node 24 を取得する）。`npm run dev` を手動で使う場合はローカルの Node 24 などを使う
+
+## マラソン日記パスの設定（.env）
+
+1. プロジェクト直下の `.env.example` をコピーして `.env` を作る
+2. `MARATHON_DIARY_ROOT_DIR` に、年フォルダ（`2006年` など）の親ディレクトリを書く
+
+```text
+MARATHON_DIARY_ROOT_DIR=D:\SVN\日常作業\trunk\記録\マラソン日記
+```
+
+- `.env` は Git 管理しない
+- 起動時に `.env` を読み、未設定のキーだけ system property へ載せる
+- 配下を再帰的に走査し、`.xlsx` / `.xlsm` を対象にする（ルートの `管理.xlsx` は除外）
 
 ## ビルド
 
@@ -52,12 +66,13 @@ mvn test -Dskip.frontend=true
 java -jar target/sn002_marathon-diary-analysis_prototype-0.1.0.jar
 ```
 
-`http://localhost:8080/` を開くと Hello World が表示される。
+`http://localhost:8080/` を開くとフォーマットタイプ洗い出し画面が表示される。
 
 ### 開発構成
 
-1. Spring Boot を起動する（Eclipse からデバッグ起動、または `mvn spring-boot:run -Dskip.frontend=true`）
-2. Next.js の開発サーバーを起動する
+1. プロジェクト直下に `.env` を置く（上記）
+2. Spring Boot を起動する（Eclipse からデバッグ起動、または `mvn spring-boot:run -Dskip.frontend=true`）
+3. Next.js の開発サーバーを起動する
 
    ```bash
    cd frontend
@@ -65,15 +80,26 @@ java -jar target/sn002_marathon-diary-analysis_prototype-0.1.0.jar
    npm run dev
    ```
 
-3. `http://localhost:3000/` を開く（画面はホットリロード、`/api/**` は 8080 に転送される）
+4. `http://localhost:3000/` を開く（画面はホットリロード、`/api/**` は 8080 に転送される）
 
 転送先は環境変数 `BACKEND_URL` で変更できる（既定値: `http://localhost:8080`）。
+
+初回の `/api/diary/types` は Excel 件数によって数十秒かかることがある。開発時の Next.js rewrite は `experimental.proxyTimeout` を 5 分に延ばしてあるため、`next.config.ts` を変えたあとは `npm run dev` の再起動が必要。
 
 ## エンドポイント
 
 | メソッド | パス | 内容 |
 | --- | --- | --- |
+| GET | `/api/diary/types` | マラソン日記 Excel のフォーマットタイプ洗い出し |
 | GET | `/api/sample/hello` | サンプル挨拶（`{"message":"Hello World"}`） |
+
+### `/api/diary/types` の見方
+
+- `typeCount` / `types`: 見つかったタイプ数と一覧
+- 各タイプ: 日シート名パターン（`Number` / `NumberDay` / `DaiNumberDay` / `Mixed`）、ヘッダ列、件数、年範囲、拡張子内訳、サンプルパス（最大 5）
+- `errors`: 読めなかったファイルや日シートが無いファイル
+
+タイプの同一性は **日シートのヘッダ列の並び ＋ 日シート名パターン** である。月シートと `リスト` は無視する。
 
 ## Eclipse の設定
 
@@ -93,24 +119,18 @@ Eclipse のビルド・パス（`.classpath`）は Git で管理している。
 
 ```text
 pom.xml
+.env.example
 src/main/java/kmg/sn/sn002/
-  Sn002Application.java      # 起動クラス
-  sample/                    # 機能パッケージ（配線確認用のサンプル）
-    presentation/            # Web や REST API などの UI 系層（controller / dto）
-    application/             # ユースケースや業務ロジック層（service / service.impl）
-    domain/                  # 共通ロジック、ドメインモデル層
-    infrastructure/          # 基盤となる処理層
-    repository/              # Dao などのデータアクセス層
+  Sn002Application.java
+  diary/                     # フォーマットタイプ洗い出し
+  sample/                    # 配線確認用のサンプル
+  infrastructure/            # 共通（.env 読込、メッセージ）
 src/main/resources/
   application.yml
-src/test/java/kmg/sn/sn002/  # main と同じ構成
 frontend/                    # Next.js（App Router）+ TypeScript
-  src/app/                   # ルーティング（layout.tsx / page.tsx）
-  src/components/            # 共通 UI
-  src/features/              # 機能単位（バックエンドの機能パッケージ名と揃える）
-    sample/
-  src/lib/api/               # API クライアント
-  src/types/                 # 共通の型
+  src/app/
+  src/features/diary/
+  src/features/sample/
 eclipse/                     # Eclipse の起動構成
 ```
 

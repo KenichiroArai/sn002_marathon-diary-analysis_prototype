@@ -1,10 +1,10 @@
-import { HelloMessage } from "@/features/sample";
+import { DiaryTypeSurvey } from "@/features/diary";
 
 export default function HomePage() {
   return (
     <main>
-      <h1>マラソン日記分析</h1>
-      <HelloMessage />
+      <h1>マラソン日記 フォーマットタイプ洗い出し</h1>
+      <DiaryTypeSurvey />
     </main>
   );
 }

@@ -1,0 +1,95 @@
+package kmg.sn.sn002.diary.presentation.controller;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
+import kmg.sn.sn002.diary.presentation.service.DiaryTypeService;
+
+/**
+ * {@link DiaryTypeController} のテスト
+ *
+ * @author KenichiroArai
+ *
+ * @since 0.1.0
+ *
+ * @version 0.1.0
+ */
+@WebMvcTest(DiaryTypeController.class)
+@SuppressWarnings({
+    "nls",
+})
+public class DiaryTypeControllerTest {
+
+    /**
+     * MockMvc
+     *
+     * @since 0.1.0
+     */
+    @Autowired
+    private MockMvc mockMvc;
+
+    /**
+     * サービスのモック
+     *
+     * @since 0.1.0
+     */
+    @MockitoBean
+    private DiaryTypeService diaryTypeService;
+
+    /**
+     * デフォルトコンストラクタ
+     *
+     * @since 0.1.0
+     */
+    public DiaryTypeControllerTest() {
+
+        // 処理なし
+    }
+
+    /**
+     * getTypes のテスト - 正常系
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   MockMvc 失敗
+     */
+    @Test
+    public void testGetTypes_normal() throws Exception {
+
+        /* 期待値の定義 */
+        final int expectedStatus = 200;
+
+        /* 準備 */
+        final DiaryTypeItemDto   item     = new DiaryTypeItemDto("T1", "NumberDay", List.of("番号"), 1,
+            2006, 2006, Map.of("xlsx", 1), List.of("a.xlsx"));
+        final DiaryTypesResponse response = new DiaryTypesResponse("D:/diary", 1, 1, 0, List.of(item), List.of());
+        Mockito.when(this.diaryTypeService.getTypes()).thenReturn(response);
+
+        /* テスト対象の実行 */
+        final MvcResult testResult = this.mockMvc.perform(MockMvcRequestBuilders.get("/api/diary/types")).andReturn();
+
+        /* 検証の準備 */
+        final int    actualStatus  = testResult.getResponse().getStatus();
+        final String actualContent = testResult.getResponse().getContentAsString();
+
+        /* 検証の実施 */
+        Assertions.assertEquals(expectedStatus, actualStatus, "ステータスが一致しません");
+        Assertions.assertTrue(actualContent.contains("\"typeCount\":1"), "typeCount がありません");
+        Assertions.assertTrue(actualContent.contains("\"id\":\"T1\""), "タイプ ID がありません");
+
+    }
+
+}

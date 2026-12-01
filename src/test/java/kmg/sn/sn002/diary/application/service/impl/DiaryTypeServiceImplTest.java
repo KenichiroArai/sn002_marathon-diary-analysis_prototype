@@ -1,0 +1,106 @@
+package kmg.sn.sn002.diary.application.service.impl;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
+import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
+import kmg.sn.sn002.diary.application.types.DaySheetNamingTypes;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
+import kmg.sn.sn002.diary.presentation.model.DiaryPropertiesModel;
+
+/**
+ * {@link DiaryTypeServiceImpl} のテスト
+ *
+ * @author KenichiroArai
+ *
+ * @since 0.1.0
+ *
+ * @version 0.1.0
+ */
+@SuppressWarnings({
+    "nls", "static-method"
+})
+public class DiaryTypeServiceImplTest {
+
+    /**
+     * デフォルトコンストラクタ
+     *
+     * @since 0.1.0
+     */
+    public DiaryTypeServiceImplTest() {
+
+        // 処理なし
+    }
+
+    /**
+     * getTypes のテスト - 正常系:集計結果の変換
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testGetTypes_normalConvert() {
+
+        /* 準備 */
+        final Path                 root       = Path.of("D:/diary");
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
+        final DiaryTypeGroupModel  group      = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER,
+            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1),
+            List.of("a.xlsx"));
+        final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 1, List.of(group),
+            List.of(new DiaryTypeErrorModel("b.xlsx", "e")));
+        Mockito.when(logic.survey(root)).thenReturn(survey);
+
+        final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
+
+        /* テスト対象の実行 */
+        final DiaryTypesResponse testResult = testTarget.getTypes();
+
+        /* 検証の実施 */
+        Assertions.assertEquals(root.toString(), testResult.getRootDir());
+        Assertions.assertEquals(1, testResult.getFileCount());
+        Assertions.assertEquals(1, testResult.getTypeCount());
+        Assertions.assertEquals(1, testResult.getErrorCount());
+        Assertions.assertEquals("T1", testResult.getTypes().get(0).getId());
+        Assertions.assertEquals("Number", testResult.getTypes().get(0).getDaySheetNaming());
+        Assertions.assertEquals("b.xlsx", testResult.getErrors().get(0).getPath());
+
+        /* 2 回目はキャッシュを返す */
+        final DiaryTypesResponse cached = testTarget.getTypes();
+        Assertions.assertSame(testResult, cached);
+        Mockito.verify(logic, Mockito.times(1)).survey(root);
+
+    }
+
+    /**
+     * getTypes のテスト - 正常系:未設定
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testGetTypes_normalUnsetRoot() {
+
+        /* 準備 */
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel("");
+        final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
+        final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
+
+        /* テスト対象の実行 */
+        final DiaryTypesResponse testResult = testTarget.getTypes();
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getErrorCount());
+        Assertions.assertEquals(0, testResult.getTypeCount());
+        Mockito.verifyNoInteractions(logic);
+
+    }
+
+}

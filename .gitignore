@@ -26,6 +26,9 @@ replay_pid*
 # Maven
 target/
 
+# ローカル環境変数（MARATHON_DIARY_ROOT_DIR など）
+.env
+
 # アプリケーションログ（kmg-fund の logback 設定で出力される）
 logs/
 

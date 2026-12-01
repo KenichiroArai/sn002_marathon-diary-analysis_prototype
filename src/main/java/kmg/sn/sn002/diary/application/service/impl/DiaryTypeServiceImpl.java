@@ -1,0 +1,165 @@
+package kmg.sn.sn002.diary.application.service.impl;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
+import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeErrorDto;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
+import kmg.sn.sn002.diary.presentation.model.DiaryPropertiesModel;
+import kmg.sn.sn002.diary.presentation.service.DiaryTypeService;
+
+/**
+ * フォーマットタイプ洗い出しサービスの実装
+ *
+ * @author KenichiroArai
+ *
+ * @since 0.1.0
+ *
+ * @version 0.1.0
+ */
+@Service
+public class DiaryTypeServiceImpl implements DiaryTypeService {
+
+    /**
+     * ロガー
+     *
+     * @since 0.1.0
+     */
+    private static final Logger LOGGER = LoggerFactory.getLogger(DiaryTypeServiceImpl.class);
+
+    /**
+     * 設定
+     *
+     * @since 0.1.0
+     */
+    private final DiaryPropertiesModel properties;
+
+    /**
+     * 洗い出しロジック
+     *
+     * @since 0.1.0
+     */
+    private final DiaryTypeSurveyLogic surveyLogic;
+
+    /**
+     * 起動中のキャッシュ。ルートは起動時固定のため、再起動まで保持する。
+     *
+     * @since 0.1.0
+     */
+    private volatile DiaryTypesResponse cachedResponse;
+
+    /**
+     * コンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param properties
+     *                    設定
+     * @param surveyLogic
+     *                    洗い出しロジック
+     */
+    public DiaryTypeServiceImpl(final DiaryPropertiesModel properties, final DiaryTypeSurveyLogic surveyLogic) {
+
+        this.properties = properties;
+        this.surveyLogic = surveyLogic;
+
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 0.1.0
+     */
+    @Override
+    public DiaryTypesResponse getTypes() {
+
+        final DiaryTypesResponse result;
+        final Path               rootDir = this.properties.getRootDir();
+
+        if (rootDir == null) {
+
+            // 未設定の場合
+
+            // エラーだけ返す
+            final DiaryTypeErrorDto error = new DiaryTypeErrorDto("", "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-1$ //$NON-NLS-2$
+            result = new DiaryTypesResponse("", 0, 0, 1, List.of(), List.of(error)); //$NON-NLS-1$
+            return result;
+
+        }
+
+        final DiaryTypesResponse cached = this.cachedResponse;
+
+        if (cached != null) {
+
+            // キャッシュがある場合
+
+            // 再利用する
+            DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: キャッシュを返却 rootDir={}", rootDir); //$NON-NLS-1$
+            return cached;
+
+        }
+
+        DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: 開始 rootDir={}", rootDir); //$NON-NLS-1$
+        final long startMillis = System.currentTimeMillis();
+
+        final DiaryTypeSurveyModel survey = this.surveyLogic.survey(rootDir);
+        result = this.toResponse(survey);
+
+        this.cachedResponse = result;
+
+        final long elapsedMillis = System.currentTimeMillis() - startMillis;
+        DiaryTypeServiceImpl.LOGGER.info( //$NON-NLS-1$
+            "日記タイプ洗い出し: 完了 files={} types={} errors={} elapsedMs={}", Integer.valueOf(result.getFileCount()),
+            Integer.valueOf(result.getTypeCount()), Integer.valueOf(result.getErrorCount()),
+            Long.valueOf(elapsedMillis));
+        return result;
+
+    }
+
+    /**
+     * 業務モデルをレスポンスへ変換する。
+     *
+     * @since 0.1.0
+     *
+     * @param survey
+     *               業務モデル
+     *
+     * @return レスポンス
+     */
+    private DiaryTypesResponse toResponse(final DiaryTypeSurveyModel survey) {
+
+        final List<DiaryTypeItemDto> types = new ArrayList<>();
+
+        for (final DiaryTypeGroupModel group : survey.getTypes()) {
+
+            types.add(new DiaryTypeItemDto(group.getId(), group.getDaySheetNaming().get(), group.getHeaders(),
+                group.getFileCount(), group.getYearFrom(), group.getYearTo(), group.getExtensions(),
+                group.getSampleFiles()));
+
+        }
+
+        final List<DiaryTypeErrorDto> errors = new ArrayList<>();
+
+        for (final DiaryTypeErrorModel error : survey.getErrors()) {
+
+            errors.add(new DiaryTypeErrorDto(error.getPath(), error.getMessage()));
+
+        }
+
+        final DiaryTypesResponse result = new DiaryTypesResponse(survey.getRootDir(), survey.getFileCount(),
+            survey.getTypeCount(), survey.getErrorCount(), types, errors);
+        return result;
+
+    }
+
+}

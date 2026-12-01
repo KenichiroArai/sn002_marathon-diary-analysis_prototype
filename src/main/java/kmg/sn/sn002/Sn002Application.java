@@ -2,6 +2,9 @@ package kmg.sn.sn002;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+
+import kmg.sn.sn002.infrastructure.env.EnvFileLoader;
 
 /**
  * マラソン日記分析プロトタイプの起動クラス
@@ -16,6 +19,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @version 0.1.0
  */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class Sn002Application {
 
     /**
@@ -31,6 +35,10 @@ public class Sn002Application {
     })
     public static void main(final String[] args) {
 
+        /* .env の読み込み */
+        EnvFileLoader.load();
+
+        /* Spring Boot の起動 */
         SpringApplication.run(Sn002Application.class, args);
 
     }

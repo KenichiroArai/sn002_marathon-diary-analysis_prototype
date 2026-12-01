@@ -21,7 +21,8 @@ import kmg.fund.infrastructure.cmn.msg.KmgFundCmnGenMsgTypes;
  * domain: {@code 0} 共通 / {@code 1} dto / {@code 2} logic / {@code 3} types<br>
  * infrastructure: {@code 0} 共通 / {@code 1} context / {@code 2} types.msg<br>
  * application: {@code 0} 共通 / {@code 1} service / {@code 2} logic / {@code 3} model / {@code 4} types<br>
- * presentation: {@code 0} 共通 / {@code 1} controller / {@code 2} model / {@code 3} service / {@code 4} types / {@code 5} dto<br>
+ * presentation: {@code 0} 共通 / {@code 1} controller / {@code 2} model / {@code 3} service / {@code 4} types / {@code 5}
+ * dto<br>
  * repository: {@code 0} 共通 / {@code 1} api / {@code 2} dao / {@code 3} dto / {@code 4} types<br>
  * 3〜5桁目: 区分内の連番 {@code 000}〜{@code 999}<br>
  * 番号の帰属は呼び出し側の実装パッケージ。空きにした旧番号は再利用しない。

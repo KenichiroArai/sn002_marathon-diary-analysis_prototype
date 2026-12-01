@@ -23,6 +23,9 @@
         </encoder>
     </appender>
 
+    <!-- Excel 内の不正なハイパーリンク関係 URI を読むときの POI の雑多な ERROR を抑える -->
+    <logger name="org.apache.poi.openxml4j.opc.PackageRelationshipCollection" level="OFF" />
+
     <root level="INFO">
         <appender-ref ref="CONSOLE" />
     </root>
