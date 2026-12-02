@@ -9,9 +9,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
+import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeErrorDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
@@ -92,7 +94,7 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
             // エラーだけ返す
             final DiaryTypeErrorDto error = new DiaryTypeErrorDto("", "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-1$ //$NON-NLS-2$
-            result = new DiaryTypesResponse("", 0, 0, 1, List.of(), List.of(error)); //$NON-NLS-1$
+            result = new DiaryTypesResponse("", 0, 0, 1, List.of(), List.of(error), null); //$NON-NLS-1$
             return result;
 
         }
@@ -118,10 +120,39 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
         this.cachedResponse = result;
 
         final long elapsedMillis = System.currentTimeMillis() - startMillis;
-        DiaryTypeServiceImpl.LOGGER.info( //$NON-NLS-1$
-            "日記タイプ洗い出し: 完了 files={} types={} errors={} elapsedMs={}", Integer.valueOf(result.getFileCount()),
-            Integer.valueOf(result.getTypeCount()), Integer.valueOf(result.getErrorCount()),
-            Long.valueOf(elapsedMillis));
+        DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: 完了 files={} types={} errors={} elapsedMs={}",
+            Integer.valueOf(result.getFileCount()), Integer.valueOf(result.getTypeCount()),
+            Integer.valueOf(result.getErrorCount()), Long.valueOf(elapsedMillis));
+        return result;
+
+    }
+
+    /**
+     * 基準モデルを DTO へ変換する。
+     *
+     * @since 0.1.0
+     *
+     * @param baseline
+     *                 基準モデル
+     *
+     * @return 基準 DTO。無いときは null
+     */
+    private DiaryTypeBaselineDto toBaselineDto(final DiaryTypeBaselineModel baseline) {
+
+        final DiaryTypeBaselineDto result;
+
+        /* 無いか */
+        if (baseline == null) {
+
+            // 無い場合
+
+            // null を返す
+            result = null;
+            return result;
+
+        }
+
+        result = new DiaryTypeBaselineDto(baseline.getPath(), baseline.getYear(), baseline.getTypeId());
         return result;
 
     }
@@ -156,8 +187,9 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
         }
 
-        final DiaryTypesResponse result = new DiaryTypesResponse(survey.getRootDir(), survey.getFileCount(),
-            survey.getTypeCount(), survey.getErrorCount(), types, errors);
+        final DiaryTypeBaselineDto baseline = this.toBaselineDto(survey.getBaseline());
+        final DiaryTypesResponse   result   = new DiaryTypesResponse(survey.getRootDir(), survey.getFileCount(),
+            survey.getTypeCount(), survey.getErrorCount(), types, errors, baseline);
         return result;
 
     }

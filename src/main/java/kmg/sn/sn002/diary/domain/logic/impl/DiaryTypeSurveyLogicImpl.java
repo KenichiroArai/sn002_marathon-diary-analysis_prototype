@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
 import kmg.sn.sn002.diary.application.model.DiaryExcelFileModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
@@ -30,6 +31,134 @@ import kmg.sn.sn002.diary.domain.repository.dao.DiaryExcelDao;
  */
 @Component
 public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
+
+    /**
+     * 最新ファイルの候補
+     *
+     * @author KenichiroArai
+     *
+     * @since 0.1.0
+     *
+     * @version 0.1.0
+     */
+    private static final class LatestFileCandidate {
+
+        /**
+         * 相対パス
+         *
+         * @since 0.1.0
+         */
+        private String relativePath;
+
+        /**
+         * 年
+         *
+         * @since 0.1.0
+         */
+        private Integer year;
+
+        /**
+         * 指紋
+         *
+         * @since 0.1.0
+         */
+        private String fingerprint;
+
+        /**
+         * コンストラクタ
+         *
+         * @since 0.1.0
+         */
+        private LatestFileCandidate() {
+
+            this.relativePath = null;
+            this.year = null;
+            this.fingerprint = null;
+
+        }
+
+        /**
+         * 候補があるか。
+         *
+         * @since 0.1.0
+         *
+         * @return あるとき true
+         */
+        private boolean hasValue() {
+
+            final boolean result = this.relativePath != null;
+            return result;
+
+        }
+
+        /**
+         * より新しいファイルなら候補を更新する。
+         *
+         * @since 0.1.0
+         *
+         * @param relativePath
+         *                     相対パス
+         * @param year
+         *                     年
+         * @param fingerprint
+         *                     指紋
+         */
+        private void offer(final String relativePath, final Integer year, final String fingerprint) {
+
+            /* 初回か */
+            if (!this.hasValue()) {
+
+                // 初回の場合
+
+                // そのまま採用する
+                this.relativePath = relativePath;
+                this.year = year;
+                this.fingerprint = fingerprint;
+                return;
+
+            }
+
+            final int currentYear = this.year == null ? Integer.MIN_VALUE : this.year;
+            final int offeredYear = year == null ? Integer.MIN_VALUE : year;
+
+            /* 年が新しいか */
+            if (offeredYear > currentYear) {
+
+                // 年が新しい場合
+
+                // 置き換える
+                this.relativePath = relativePath;
+                this.year = year;
+                this.fingerprint = fingerprint;
+                return;
+
+            }
+
+            /* 年が古いか */
+            if (offeredYear < currentYear) {
+
+                // 年が古い場合
+
+                // 何もしない
+                return;
+
+            }
+
+            /* 同年でパスが後か */
+            if (relativePath.compareTo(this.relativePath) > 0) {
+
+                // パスが後の場合
+
+                // 置き換える
+                this.relativePath = relativePath;
+                this.year = year;
+                this.fingerprint = fingerprint;
+
+            }
+
+        }
+
+    }
 
     /**
      * タイプ指紋ごとの集計器
@@ -85,7 +214,7 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
         private final Map<String, Integer> extensions;
 
         /**
-         * サンプル
+         * 所属ファイル（相対パス）
          *
          * @since 0.1.0
          */
@@ -147,14 +276,8 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
 
             }
 
-            if (this.sampleFiles.size() < DiaryTypeSurveyLogicImpl.SAMPLE_LIMIT) {
-
-                // 上限未満の場合
-
-                // サンプルに加える
-                this.sampleFiles.add(relativePath);
-
-            }
+            // 所属ファイル一覧に加える
+            this.sampleFiles.add(relativePath);
 
             if (year != null) {
 
@@ -204,13 +327,6 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
     }
 
     /**
-     * サンプルファイルの上限
-     *
-     * @since 0.1.0
-     */
-    private static final int SAMPLE_LIMIT = 5;
-
-    /**
      * Excel DAO
      *
      * @since 0.1.0
@@ -254,9 +370,11 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
      *                     タイプ別集計
      * @param errors
      *                     エラー一覧
+     * @param latest
+     *                     最新ファイル候補
      */
     private void accumulateFile(final Path rootDir, final Path file, final Map<String, TypeAccumulator> accumulators,
-        final List<DiaryTypeErrorModel> errors) {
+        final List<DiaryTypeErrorModel> errors, final LatestFileCandidate latest) {
 
         final String relativeFallback = rootDir.relativize(file).toString().replace('\\', '/');
 
@@ -294,6 +412,7 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
             }
 
             accumulator.add(model.getRelativePath(), model.getExtension(), year);
+            latest.offer(model.getRelativePath(), year, fingerprint);
 
         } catch (final Exception e) {
 
@@ -352,6 +471,7 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
         final String                       rootDirText  = rootDir.toString();
         final List<DiaryTypeErrorModel>    errors       = new ArrayList<>();
         final Map<String, TypeAccumulator> accumulators = new LinkedHashMap<>();
+        final LatestFileCandidate          latest       = new LatestFileCandidate();
 
         final List<Path> files;
 
@@ -365,19 +485,58 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
 
             // エラーだけ返して終了する
             errors.add(new DiaryTypeErrorModel(rootDirText, e.getMessage()));
-            result = new DiaryTypeSurveyModel(rootDirText, 0, List.of(), errors);
+            result = new DiaryTypeSurveyModel(rootDirText, 0, List.of(), errors, null);
             return result;
 
         }
 
         for (final Path file : files) {
 
-            this.accumulateFile(rootDir, file, accumulators, errors);
+            this.accumulateFile(rootDir, file, accumulators, errors, latest);
 
         }
 
-        final List<DiaryTypeGroupModel> types = this.toGroups(accumulators);
-        result = new DiaryTypeSurveyModel(rootDirText, files.size(), types, errors);
+        final List<DiaryTypeGroupModel> types    = this.toGroups(accumulators);
+        final DiaryTypeBaselineModel    baseline = this.toBaseline(accumulators, latest, types);
+        result = new DiaryTypeSurveyModel(rootDirText, files.size(), types, errors, baseline);
+        return result;
+
+    }
+
+    /**
+     * 最新ファイル候補から基準モデルを作る。
+     *
+     * @since 0.1.0
+     *
+     * @param accumulators
+     *                     集計
+     * @param latest
+     *                     最新候補
+     * @param types
+     *                     タイプ一覧
+     *
+     * @return 基準。無いときは null
+     */
+    private DiaryTypeBaselineModel toBaseline(final Map<String, TypeAccumulator> accumulators,
+        final LatestFileCandidate latest, final List<DiaryTypeGroupModel> types) {
+
+        final DiaryTypeBaselineModel result;
+
+        /* 候補が無いか */
+        if (!latest.hasValue()) {
+
+            // 無い場合
+
+            // null を返す
+            result = null;
+            return result;
+
+        }
+
+        final List<String> fingerprints = new ArrayList<>(accumulators.keySet());
+        final int          typeIndex    = fingerprints.indexOf(latest.fingerprint);
+        final String       typeId       = types.get(typeIndex).getId();
+        result = new DiaryTypeBaselineModel(latest.relativePath, latest.year, typeId);
         return result;
 
     }

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
+import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
@@ -49,14 +50,14 @@ public class DiaryTypeServiceImplTest {
     public void testGetTypes_normalConvert() {
 
         /* 準備 */
-        final Path                 root       = Path.of("D:/diary");
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
-        final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
-        final DiaryTypeGroupModel  group      = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER,
-            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1),
-            List.of("a.xlsx"));
-        final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 1, List.of(group),
-            List.of(new DiaryTypeErrorModel("b.xlsx", "e")));
+        final Path                   root       = Path.of("D:/diary");
+        final DiaryPropertiesModel   properties = new DiaryPropertiesModel(root.toString());
+        final DiaryTypeSurveyLogic   logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
+        final DiaryTypeGroupModel    group      = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER,
+            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1), List.of("a.xlsx"));
+        final DiaryTypeBaselineModel baseline   = new DiaryTypeBaselineModel("2011年/a.xlsx", 2011, "T1");
+        final DiaryTypeSurveyModel   survey     = new DiaryTypeSurveyModel(root.toString(), 1, List.of(group),
+            List.of(new DiaryTypeErrorModel("b.xlsx", "e")), baseline);
         Mockito.when(logic.survey(root)).thenReturn(survey);
 
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
@@ -72,11 +73,42 @@ public class DiaryTypeServiceImplTest {
         Assertions.assertEquals("T1", testResult.getTypes().get(0).getId());
         Assertions.assertEquals("Number", testResult.getTypes().get(0).getDaySheetNaming());
         Assertions.assertEquals("b.xlsx", testResult.getErrors().get(0).getPath());
+        Assertions.assertNotNull(testResult.getBaseline());
+        Assertions.assertEquals("2011年/a.xlsx", testResult.getBaseline().getPath());
+        Assertions.assertEquals(Integer.valueOf(2011), testResult.getBaseline().getYear());
+        Assertions.assertEquals("T1", testResult.getBaseline().getTypeId());
 
         /* 2 回目はキャッシュを返す */
         final DiaryTypesResponse cached = testTarget.getTypes();
         Assertions.assertSame(testResult, cached);
         Mockito.verify(logic, Mockito.times(1)).survey(root);
+
+    }
+
+    /**
+     * getTypes のテスト - 正常系:基準が無い集計結果
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testGetTypes_normalNullBaseline() {
+
+        /* 準備 */
+        final Path                 root       = Path.of("D:/diary");
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
+        final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 0, List.of(), List.of(),
+            null);
+        Mockito.when(logic.survey(root)).thenReturn(survey);
+
+        final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
+
+        /* テスト対象の実行 */
+        final DiaryTypesResponse testResult = testTarget.getTypes();
+
+        /* 検証の実施 */
+        Assertions.assertNull(testResult.getBaseline());
+        Assertions.assertEquals(0, testResult.getTypeCount());
 
     }
 
@@ -99,6 +131,7 @@ public class DiaryTypeServiceImplTest {
         /* 検証の実施 */
         Assertions.assertEquals(1, testResult.getErrorCount());
         Assertions.assertEquals(0, testResult.getTypeCount());
+        Assertions.assertNull(testResult.getBaseline());
         Mockito.verifyNoInteractions(logic);
 
     }

@@ -289,11 +289,11 @@ public class DiaryTypeClassifyLogic {
                 // それ以外の場合
 
                 // 接頭辞と拡張子を見る
-                final String  prefix   = DiaryFileNameTypes.DIARY_FILE_PREFIX.getFileName();
+                final String  prefix    = DiaryFileNameTypes.DIARY_FILE_PREFIX.getFileName();
                 final boolean hasPrefix = fileName.startsWith(prefix);
-                final String  lower    = fileName.toLowerCase(Locale.ROOT);
-                final boolean xlsx     = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSX.getFileName());
-                final boolean xlsm     = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSM.getFileName());
+                final String  lower     = fileName.toLowerCase(Locale.ROOT);
+                final boolean xlsx      = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSX.getFileName());
+                final boolean xlsm      = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSM.getFileName());
                 result = hasPrefix && (xlsx || xlsm);
 
             }

@@ -25,98 +25,6 @@ public final class EnvFileLoader {
     private static final int MAX_PARENT_WALK = 6;
 
     /**
-     * カレントおよび親ディレクトリから {@code .env} を探し、未設定のキーだけ system property に載せる。
-     *
-     * @since 0.1.0
-     */
-    public static void load() {
-
-        final Path start = Path.of("").toAbsolutePath().normalize();
-        EnvFileLoader.loadFromStart(start);
-
-    }
-
-    /**
-     * 指定の開始点から {@code .env} を探し、見つかれば読み込む。
-     *
-     * @since 0.1.0
-     *
-     * @param start
-     *              探索開始ディレクトリ
-     */
-    static void loadFromStart(final Path start) {
-
-        final Path envDir = EnvFileLoader.findEnvDirectory(start);
-
-        if (envDir == null) {
-
-            // 見つからない場合
-
-            // 読み込みをしない
-            return;
-
-        }
-
-        EnvFileLoader.load(envDir);
-
-    }
-
-    /**
-     * 指定ディレクトリの {@code .env} を読み、未設定のキーだけ system property に載せる。
-     * <p>
-     * ファイルが無い場合は何もしない。
-     * </p>
-     *
-     * @since 0.1.0
-     *
-     * @param directory
-     *                  {@code .env} があるディレクトリ
-     */
-    public static void load(final Path directory) {
-
-        /* .env があるか */
-        final Path envPath = directory.resolve(".env");
-        final boolean exists = Files.isRegularFile(envPath);
-
-        if (!exists) {
-
-            // 無い場合
-
-            // 読み込みをしない
-            return;
-
-        }
-
-        /* .env の読み込み */
-        final String dirText = directory.toAbsolutePath().toString();
-        final Dotenv dotenv = Dotenv.configure().directory(dirText).ignoreIfMalformed().ignoreIfMissing().load();
-
-        for (final DotenvEntry entry : dotenv.entries()) {
-
-            /* キー */
-            final String key = entry.getKey();
-
-            /* 既に system property か環境変数があるか */
-            final boolean hasProperty = System.getProperty(key) != null;
-            final boolean hasEnv = System.getenv(key) != null;
-
-            if (hasProperty || hasEnv) {
-
-                // 既にある場合
-
-                // 上書きしない
-                continue;
-
-            }
-
-            /* system property へ載せる */
-            System.setProperty(key, entry.getValue());
-
-        }
-
-    }
-
-    /**
      * {@code .env} があるディレクトリを探す。
      *
      * @since 0.1.0
@@ -129,12 +37,12 @@ public final class EnvFileLoader {
     static Path findEnvDirectory(final Path start) {
 
         final Path result;
-        Path current = start;
+        Path       current = start;
 
         for (int i = 0; i < EnvFileLoader.MAX_PARENT_WALK; i++) {
 
-            final Path envPath = current.resolve(".env");
-            final boolean exists = Files.isRegularFile(envPath);
+            final Path    envPath = current.resolve(".env");
+            final boolean exists  = Files.isRegularFile(envPath);
 
             if (exists) {
 
@@ -163,6 +71,98 @@ public final class EnvFileLoader {
 
         result = null;
         return result;
+
+    }
+
+    /**
+     * カレントおよび親ディレクトリから {@code .env} を探し、未設定のキーだけ system property に載せる。
+     *
+     * @since 0.1.0
+     */
+    public static void load() {
+
+        final Path start = Path.of("").toAbsolutePath().normalize();
+        EnvFileLoader.loadFromStart(start);
+
+    }
+
+    /**
+     * 指定ディレクトリの {@code .env} を読み、未設定のキーだけ system property に載せる。
+     * <p>
+     * ファイルが無い場合は何もしない。
+     * </p>
+     *
+     * @since 0.1.0
+     *
+     * @param directory
+     *                  {@code .env} があるディレクトリ
+     */
+    public static void load(final Path directory) {
+
+        /* .env があるか */
+        final Path    envPath = directory.resolve(".env");
+        final boolean exists  = Files.isRegularFile(envPath);
+
+        if (!exists) {
+
+            // 無い場合
+
+            // 読み込みをしない
+            return;
+
+        }
+
+        /* .env の読み込み */
+        final String dirText = directory.toAbsolutePath().toString();
+        final Dotenv dotenv  = Dotenv.configure().directory(dirText).ignoreIfMalformed().ignoreIfMissing().load();
+
+        for (final DotenvEntry entry : dotenv.entries()) {
+
+            /* キー */
+            final String key = entry.getKey();
+
+            /* 既に system property か環境変数があるか */
+            final boolean hasProperty = System.getProperty(key) != null;
+            final boolean hasEnv      = System.getenv(key) != null;
+
+            if (hasProperty || hasEnv) {
+
+                // 既にある場合
+
+                // 上書きしない
+                continue;
+
+            }
+
+            /* system property へ載せる */
+            System.setProperty(key, entry.getValue());
+
+        }
+
+    }
+
+    /**
+     * 指定の開始点から {@code .env} を探し、見つかれば読み込む。
+     *
+     * @since 0.1.0
+     *
+     * @param start
+     *              探索開始ディレクトリ
+     */
+    static void loadFromStart(final Path start) {
+
+        final Path envDir = EnvFileLoader.findEnvDirectory(start);
+
+        if (envDir == null) {
+
+            // 見つからない場合
+
+            // 読み込みをしない
+            return;
+
+        }
+
+        EnvFileLoader.load(envDir);
 
     }
 

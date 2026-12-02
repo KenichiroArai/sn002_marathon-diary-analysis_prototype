@@ -58,6 +58,13 @@ public class DiaryTypeSurveyModel {
     private final List<DiaryTypeErrorModel> errors;
 
     /**
+     * 基準ファイル。分類成功ファイルが無いときは null。
+     *
+     * @since 0.1.0
+     */
+    private final DiaryTypeBaselineModel baseline;
+
+    /**
      * コンストラクタ
      *
      * @since 0.1.0
@@ -70,9 +77,11 @@ public class DiaryTypeSurveyModel {
      *                  タイプ一覧
      * @param errors
      *                  エラー一覧
+     * @param baseline
+     *                  基準ファイル
      */
     public DiaryTypeSurveyModel(final String rootDir, final int fileCount, final List<DiaryTypeGroupModel> types,
-        final List<DiaryTypeErrorModel> errors) {
+        final List<DiaryTypeErrorModel> errors, final DiaryTypeBaselineModel baseline) {
 
         this.rootDir = rootDir;
         this.fileCount = fileCount;
@@ -80,6 +89,21 @@ public class DiaryTypeSurveyModel {
         this.errors = new ArrayList<>(errors);
         this.typeCount = this.types.size();
         this.errorCount = this.errors.size();
+        this.baseline = baseline;
+
+    }
+
+    /**
+     * 基準ファイルを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 基準ファイル
+     */
+    public DiaryTypeBaselineModel getBaseline() {
+
+        final DiaryTypeBaselineModel result = this.baseline;
+        return result;
 
     }
 

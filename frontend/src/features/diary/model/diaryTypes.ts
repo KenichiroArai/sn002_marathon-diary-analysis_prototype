@@ -16,6 +16,13 @@ export type DiaryTypeItem = {
   sampleFiles: string[];
 };
 
+/** 基準ファイル（最新ファイル） */
+export type DiaryTypeBaseline = {
+  path: string;
+  year: number | null;
+  typeId: string;
+};
+
 /** GET /api/diary/types のレスポンス */
 export type DiaryTypesResponse = {
   rootDir: string;
@@ -24,4 +31,5 @@ export type DiaryTypesResponse = {
   errorCount: number;
   types: DiaryTypeItem[];
   errors: DiaryTypeError[];
+  baseline: DiaryTypeBaseline | null;
 };

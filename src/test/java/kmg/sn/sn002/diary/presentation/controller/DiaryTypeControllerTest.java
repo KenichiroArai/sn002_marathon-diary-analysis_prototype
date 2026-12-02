@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
 import kmg.sn.sn002.diary.presentation.service.DiaryTypeService;
@@ -73,9 +74,11 @@ public class DiaryTypeControllerTest {
         final int expectedStatus = 200;
 
         /* 準備 */
-        final DiaryTypeItemDto   item     = new DiaryTypeItemDto("T1", "NumberDay", List.of("番号"), 1,
-            2006, 2006, Map.of("xlsx", 1), List.of("a.xlsx"));
-        final DiaryTypesResponse response = new DiaryTypesResponse("D:/diary", 1, 1, 0, List.of(item), List.of());
+        final DiaryTypeItemDto     item     = new DiaryTypeItemDto("T1", "NumberDay", List.of("番号"), 1, 2006, 2006,
+            Map.of("xlsx", 1), List.of("a.xlsx"));
+        final DiaryTypeBaselineDto baseline = new DiaryTypeBaselineDto("2006年/a.xlsx", 2006, "T1");
+        final DiaryTypesResponse   response = new DiaryTypesResponse("D:/diary", 1, 1, 0, List.of(item), List.of(),
+            baseline);
         Mockito.when(this.diaryTypeService.getTypes()).thenReturn(response);
 
         /* テスト対象の実行 */
@@ -89,6 +92,8 @@ public class DiaryTypeControllerTest {
         Assertions.assertEquals(expectedStatus, actualStatus, "ステータスが一致しません");
         Assertions.assertTrue(actualContent.contains("\"typeCount\":1"), "typeCount がありません");
         Assertions.assertTrue(actualContent.contains("\"id\":\"T1\""), "タイプ ID がありません");
+        Assertions.assertTrue(actualContent.contains("\"typeId\":\"T1\""), "基準タイプ ID がありません");
+        Assertions.assertTrue(actualContent.contains("\"path\":\"2006年/a.xlsx\""), "基準パスがありません");
 
     }
 

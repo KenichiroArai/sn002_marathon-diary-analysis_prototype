@@ -62,6 +62,84 @@ public class EnvFileLoaderTest {
     }
 
     /**
+     * findEnvDirectory のテスト - 正常系:無い場合
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     */
+    @Test
+    public void testFindEnvDirectory_normalMissing(@TempDir final Path tempDir) {
+
+        /* テスト対象の実行 */
+        final Path testResult = EnvFileLoader.findEnvDirectory(tempDir);
+
+        /* 検証の実施 */
+        Assertions.assertNull(testResult);
+
+    }
+
+    /**
+     * findEnvDirectory のテスト - 正常系:親を辿って見つかる場合
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   ファイル操作失敗
+     */
+    @Test
+    public void testFindEnvDirectory_normalParent(@TempDir final Path tempDir) throws Exception {
+
+        /* 期待値の定義 */
+        final Path expected = tempDir;
+
+        /* 準備 */
+        Files.writeString(tempDir.resolve(".env"), "A=1\n", StandardCharsets.UTF_8);
+        final Path child = tempDir.resolve("child");
+        Files.createDirectories(child);
+
+        /* テスト対象の実行 */
+        final Path testResult = EnvFileLoader.findEnvDirectory(child);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(expected, testResult);
+
+    }
+
+    /**
+     * findEnvDirectory のテスト - 正常系:ルートで親が無い場合
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testFindEnvDirectory_normalRoot() {
+
+        /* 準備 */
+        final Path root = Path.of("").toAbsolutePath().getRoot();
+
+        if (root == null) {
+
+            // ルート無しの場合
+
+            // 何もしない
+            Assertions.assertTrue(true);
+            return;
+
+        }
+
+        /* テスト対象の実行 */
+        final Path testResult = EnvFileLoader.findEnvDirectory(root);
+
+        /* 検証の実施 */
+        Assertions.assertTrue((testResult == null) || Files.isDirectory(testResult));
+
+    }
+
+    /**
      * load メソッドのテスト - 正常系:既に system property がある場合は上書きしない
      *
      * @since 0.1.0
@@ -152,103 +230,6 @@ public class EnvFileLoaderTest {
     }
 
     /**
-     * findEnvDirectory のテスト - 正常系:親を辿って見つかる場合
-     *
-     * @since 0.1.0
-     *
-     * @param tempDir
-     *                一時ディレクトリ
-     *
-     * @throws Exception
-     *                   ファイル操作失敗
-     */
-    @Test
-    public void testFindEnvDirectory_normalParent(@TempDir final Path tempDir) throws Exception {
-
-        /* 期待値の定義 */
-        final Path expected = tempDir;
-
-        /* 準備 */
-        Files.writeString(tempDir.resolve(".env"), "A=1\n", StandardCharsets.UTF_8);
-        final Path child = tempDir.resolve("child");
-        Files.createDirectories(child);
-
-        /* テスト対象の実行 */
-        final Path testResult = EnvFileLoader.findEnvDirectory(child);
-
-        /* 検証の実施 */
-        Assertions.assertEquals(expected, testResult);
-
-    }
-
-    /**
-     * findEnvDirectory のテスト - 正常系:無い場合
-     *
-     * @since 0.1.0
-     *
-     * @param tempDir
-     *                一時ディレクトリ
-     */
-    @Test
-    public void testFindEnvDirectory_normalMissing(@TempDir final Path tempDir) {
-
-        /* テスト対象の実行 */
-        final Path testResult = EnvFileLoader.findEnvDirectory(tempDir);
-
-        /* 検証の実施 */
-        Assertions.assertNull(testResult);
-
-    }
-
-    /**
-     * findEnvDirectory のテスト - 正常系:ルートで親が無い場合
-     *
-     * @since 0.1.0
-     */
-    @Test
-    public void testFindEnvDirectory_normalRoot() {
-
-        /* 準備 */
-        final Path root = Path.of("").toAbsolutePath().getRoot();
-
-        if (root == null) {
-
-            // ルート無しの場合
-
-            // 何もしない
-            Assertions.assertTrue(true);
-            return;
-
-        }
-
-        /* テスト対象の実行 */
-        final Path testResult = EnvFileLoader.findEnvDirectory(root);
-
-        /* 検証の実施 */
-        Assertions.assertTrue((testResult == null) || Files.isDirectory(testResult));
-
-    }
-
-    /**
-     * loadFromStart のテスト - 正常系:.env が見つからない場合
-     *
-     * @since 0.1.0
-     *
-     * @param tempDir
-     *                一時ディレクトリ
-     */
-    @Test
-    public void testLoadFromStart_normalMissing(@TempDir final Path tempDir) {
-
-        /* テスト対象の実行 */
-        EnvFileLoader.loadFromStart(tempDir);
-
-        /* 検証の実施 */
-        Assertions.assertTrue(true, "例外なく完了すること");
-
-    }
-
-    /**
      * load メソッドのテスト - 正常系:.env の未設定キーを system property に載せる場合
      *
      * @since 0.1.0
@@ -286,6 +267,25 @@ public class EnvFileLoaderTest {
             System.clearProperty(key);
 
         }
+
+    }
+
+    /**
+     * loadFromStart のテスト - 正常系:.env が見つからない場合
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     */
+    @Test
+    public void testLoadFromStart_normalMissing(@TempDir final Path tempDir) {
+
+        /* テスト対象の実行 */
+        EnvFileLoader.loadFromStart(tempDir);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(true, "例外なく完了すること");
 
     }
 

@@ -58,6 +58,13 @@ public class DiaryTypesResponse {
     private final List<DiaryTypeErrorDto> errors;
 
     /**
+     * 基準ファイル。分類成功ファイルが無いときは null。
+     *
+     * @since 0.1.0
+     */
+    private final DiaryTypeBaselineDto baseline;
+
+    /**
      * コンストラクタ
      *
      * @since 0.1.0
@@ -74,9 +81,11 @@ public class DiaryTypesResponse {
      *                   タイプ一覧
      * @param errors
      *                   エラー一覧
+     * @param baseline
+     *                   基準ファイル
      */
     public DiaryTypesResponse(final String rootDir, final int fileCount, final int typeCount, final int errorCount,
-        final List<DiaryTypeItemDto> types, final List<DiaryTypeErrorDto> errors) {
+        final List<DiaryTypeItemDto> types, final List<DiaryTypeErrorDto> errors, final DiaryTypeBaselineDto baseline) {
 
         this.rootDir = rootDir;
         this.fileCount = fileCount;
@@ -84,6 +93,21 @@ public class DiaryTypesResponse {
         this.errorCount = errorCount;
         this.types = new ArrayList<>(types);
         this.errors = new ArrayList<>(errors);
+        this.baseline = baseline;
+
+    }
+
+    /**
+     * 基準ファイルを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 基準ファイル
+     */
+    public DiaryTypeBaselineDto getBaseline() {
+
+        final DiaryTypeBaselineDto result = this.baseline;
+        return result;
 
     }
 
