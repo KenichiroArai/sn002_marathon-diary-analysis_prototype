@@ -1,20 +1,88 @@
-.summary {
-  margin: 0 0 1.5rem;
-  line-height: 1.6;
+.goal {
+  margin: 0 0 1rem;
+  color: #333;
+  font-size: 0.95rem;
 }
 
-.summary dt {
+.caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
   font-weight: 600;
 }
 
-.summary dd {
-  margin: 0 0 0.5rem 0;
+.block {
+  margin-top: 1.75rem;
 }
 
 .tableWrap {
+  overflow: auto;
+  border: 1px solid #ccc;
+}
+
+.scrollTableWrap {
   max-height: calc(100vh - 14rem);
   overflow: auto;
   border: 1px solid #ccc;
+}
+
+.summaryTable {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.95rem;
+}
+
+.summaryTable + .summaryTable {
+  border-top: 1px solid #ccc;
+}
+
+.summaryTable th,
+.summaryTable td {
+  border-right: 1px solid #ccc;
+  border-bottom: 1px solid #ccc;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.summaryTable thead th {
+  background: #f3f3f3;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.summaryTable tbody th {
+  width: 12rem;
+  background: #f3f3f3;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.summaryTable td {
+  word-break: break-all;
+}
+
+.summaryTable thead + tbody td {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.summaryTable tr:last-child th,
+.summaryTable tr:last-child td {
+  border-bottom: none;
+}
+
+.summaryTable th:last-child,
+.summaryTable td:last-child {
+  border-right: none;
 }
 
 .table {

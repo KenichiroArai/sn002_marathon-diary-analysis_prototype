@@ -14,6 +14,7 @@ import styles from "./DiaryTypeSurvey.module.css";
 
 /**
  * フォーマットタイプ洗い出しの画面部品。
+ * 最新タイプを基準に、差があるタイプを一覧化する。
  */
 export function DiaryTypeSurvey() {
   const { data, error, loading } = useDiaryTypes();
@@ -53,136 +54,209 @@ export function DiaryTypeSurvey() {
       ? null
       : (data.types.find((type) => type.id === baselineTypeId) ?? null);
   const sortedTypes = sortTypesForDisplay(data.types, baselineTypeId);
-  const matchCount = baselineTypeId === null ? 0 : 1;
-  const diffCount =
+  const diffTypes = sortedTypes.filter((type) => type.id !== baselineTypeId);
+  const matchTypeCount = baselineTypeId === null ? 0 : 1;
+  const diffTypeCount =
     baselineTypeId === null ? data.types.length : Math.max(0, data.types.length - 1);
+  const matchFileCount = baselineType?.fileCount ?? 0;
+  const diffFileCount = diffTypes.reduce((sum, type) => sum + type.fileCount, 0);
   const baselineYearLabel =
     baseline === null || baseline.year === null ? "-" : String(baseline.year);
 
   return (
     <section>
-      <dl className={styles.summary}>
-        <dt>ルート</dt>
-        <dd>{data.rootDir || "(未設定)"}</dd>
-        <dt>ファイル数</dt>
-        <dd>{data.fileCount}</dd>
-        <dt>タイプ数</dt>
-        <dd>{data.typeCount}</dd>
-        <dt>エラー数</dt>
-        <dd>{data.errorCount}</dd>
-        <dt>基準ファイル</dt>
-        <dd>{baseline === null ? "(なし)" : baseline.path}</dd>
-        <dt>基準の年</dt>
-        <dd>{baselineYearLabel}</dd>
-        <dt>基準タイプ</dt>
-        <dd>{baselineTypeId ?? "(なし)"}</dd>
-        <dt>一致 / 差分</dt>
-        <dd>
-          {String(matchCount)} / {String(diffCount)}
-        </dd>
-      </dl>
+      <p className={styles.goal}>
+        ゴール: すべてのファイルを最新タイプのフォーマットへ揃える
+      </p>
 
       <div className={styles.tableWrap}>
-        <table className={styles.table}>
+        <table className={styles.summaryTable}>
+          <caption className={styles.caption}>洗い出し概要</caption>
+          <tbody>
+            <tr>
+              <th scope="row">ルート</th>
+              <td>{data.rootDir || "(未設定)"}</td>
+            </tr>
+            <tr>
+              <th scope="row">最新ファイル（基準）</th>
+              <td>{baseline === null ? "(なし)" : baseline.path}</td>
+            </tr>
+          </tbody>
+        </table>
+        <table className={styles.summaryTable}>
           <thead>
             <tr>
-              <th>状態</th>
-              <th>ID</th>
-              <th>日シート名</th>
-              <th>ヘッダ</th>
-              <th>直しどころ</th>
-              <th>件数</th>
-              <th>年</th>
-              <th>拡張子</th>
-              <th>ファイル</th>
+              <th>ファイル数</th>
+              <th>タイプ数</th>
+              <th>エラー数</th>
+              <th>最新の年</th>
+              <th>最新タイプ</th>
             </tr>
           </thead>
           <tbody>
-            {sortedTypes.map((type) => {
-              const yearLabel = formatYearRange(type.yearFrom, type.yearTo);
-              const extensionLabel = formatExtensions(type.extensions);
-              const comparison = compareToBaseline(type, baselineType, baselineTypeId);
-              const statusLabel =
-                baselineTypeId === null
-                  ? "-"
-                  : comparison.isBaseline
-                    ? "基準（現状維持）"
-                    : "差あり";
-              const statusClass =
-                baselineTypeId === null
-                  ? undefined
-                  : comparison.isBaseline
-                    ? styles.statusKeep
-                    : styles.statusDiff;
-              const namingGuidance =
-                baselineTypeId === null
-                  ? ""
-                  : buildNamingGuidance(type, baselineType, comparison.namingSame);
-              const headerGuidance =
-                baselineTypeId === null ? [] : buildHeaderGuidance(comparison);
-              const baselineHeaders = baselineType?.headers ?? [];
-              const showFiles = !comparison.isBaseline;
-
-              return (
-                <tr key={type.id} className={comparison.isBaseline ? styles.baselineRow : undefined}>
-                  <td>
-                    <span className={statusClass}>{statusLabel}</span>
-                  </td>
-                  <td>{type.id}</td>
-                  <td>
-                    <div>{type.daySheetNaming}</div>
-                    {namingGuidance !== "" ? (
-                      <div className={styles.hint}>{namingGuidance}</div>
-                    ) : null}
-                  </td>
-                  <td>
-                    <ol className={styles.headers}>
-                      {type.headers.map((header, index) => {
-                        const extra = isExtraHeader(header, baselineHeaders);
-                        const itemClass = extra ? styles.headerExtra : styles.headerSame;
-
-                        return (
-                          <li key={`${String(index)}-${header}`} className={itemClass}>
-                            {header}
-                          </li>
-                        );
-                      })}
-                    </ol>
-                    {comparison.headersMissing.length > 0 ? (
-                      <ul className={styles.headersMissing}>
-                        {comparison.headersMissing.map((header) => (
-                          <li key={`missing-${header}`}>{header}（追加が必要）</li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </td>
-                  <td>
-                    <ul className={styles.guidance}>
-                      {headerGuidance.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td>{type.fileCount}</td>
-                  <td>{yearLabel}</td>
-                  <td>{extensionLabel}</td>
-                  <td>
-                    {showFiles ? (
-                      <ul className={styles.samples}>
-                        {type.sampleFiles.map((sample) => (
-                          <li key={sample}>{sample}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            <tr>
+              <td>{data.fileCount}</td>
+              <td>{data.typeCount}</td>
+              <td>{data.errorCount}</td>
+              <td>{baselineYearLabel}</td>
+              <td>{baselineTypeId ?? "(なし)"}</td>
+            </tr>
+          </tbody>
+        </table>
+        <table className={styles.summaryTable}>
+          <thead>
+            <tr>
+              <th>一致（タイプ数）</th>
+              <th>差分（タイプ数）</th>
+              <th>一致（ファイル数）</th>
+              <th>差分（ファイル数）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{matchTypeCount}</td>
+              <td>{diffTypeCount}</td>
+              <td>{matchFileCount}</td>
+              <td>{diffFileCount}</td>
+            </tr>
           </tbody>
         </table>
       </div>
+
+      {baselineType !== null ? (
+        <section className={styles.block}>
+          <h2 className={styles.heading}>最新タイプ（基準）</h2>
+          <div className={styles.scrollTableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>状態</th>
+                  <th>ID</th>
+                  <th>日シート名</th>
+                  <th>ヘッダ</th>
+                  <th>件数</th>
+                  <th>年</th>
+                  <th>拡張子</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className={styles.baselineRow}>
+                  <td>
+                    <span className={styles.statusKeep}>最新（現状維持）</span>
+                  </td>
+                  <td>{baselineType.id}</td>
+                  <td>{baselineType.daySheetNaming}</td>
+                  <td>
+                    <ol className={styles.headers}>
+                      {baselineType.headers.map((header, index) => (
+                        <li key={`${String(index)}-${header}`}>{header}</li>
+                      ))}
+                    </ol>
+                  </td>
+                  <td>{baselineType.fileCount}</td>
+                  <td>{formatYearRange(baselineType.yearFrom, baselineType.yearTo)}</td>
+                  <td>{formatExtensions(baselineType.extensions)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      <section className={styles.block}>
+        <h2 className={styles.heading}>
+          差があるタイプ一覧（{String(diffTypeCount)} タイプ / {String(diffFileCount)}{" "}
+          ファイル）
+        </h2>
+        {diffTypes.length === 0 ? (
+          <p className={styles.status}>差があるタイプはありません。すべて最新タイプと一致しています。</p>
+        ) : (
+          <div className={styles.scrollTableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>状態</th>
+                  <th>ID</th>
+                  <th>日シート名</th>
+                  <th>ヘッダ</th>
+                  <th>直しどころ</th>
+                  <th>件数</th>
+                  <th>年</th>
+                  <th>拡張子</th>
+                  <th>ファイル</th>
+                </tr>
+              </thead>
+              <tbody>
+                {diffTypes.map((type) => {
+                  const yearLabel = formatYearRange(type.yearFrom, type.yearTo);
+                  const extensionLabel = formatExtensions(type.extensions);
+                  const comparison = compareToBaseline(type, baselineType, baselineTypeId);
+                  const namingGuidance =
+                    baselineTypeId === null
+                      ? ""
+                      : buildNamingGuidance(type, baselineType, comparison.namingSame);
+                  const headerGuidance =
+                    baselineTypeId === null ? [] : buildHeaderGuidance(comparison);
+                  const baselineHeaders = baselineType?.headers ?? [];
+
+                  return (
+                    <tr key={type.id}>
+                      <td>
+                        <span className={styles.statusDiff}>差あり</span>
+                      </td>
+                      <td>{type.id}</td>
+                      <td>
+                        <div>{type.daySheetNaming}</div>
+                        {namingGuidance !== "" ? (
+                          <div className={styles.hint}>{namingGuidance}</div>
+                        ) : null}
+                      </td>
+                      <td>
+                        <ol className={styles.headers}>
+                          {type.headers.map((header, index) => {
+                            const extra = isExtraHeader(header, baselineHeaders);
+                            const itemClass = extra ? styles.headerExtra : styles.headerSame;
+
+                            return (
+                              <li key={`${String(index)}-${header}`} className={itemClass}>
+                                {header}
+                              </li>
+                            );
+                          })}
+                        </ol>
+                        {comparison.headersMissing.length > 0 ? (
+                          <ul className={styles.headersMissing}>
+                            {comparison.headersMissing.map((header) => (
+                              <li key={`missing-${header}`}>{header}（追加が必要）</li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </td>
+                      <td>
+                        <ul className={styles.guidance}>
+                          {headerGuidance.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      </td>
+                      <td>{type.fileCount}</td>
+                      <td>{yearLabel}</td>
+                      <td>{extensionLabel}</td>
+                      <td>
+                        <ul className={styles.samples}>
+                          {type.sampleFiles.map((sample) => (
+                            <li key={sample}>{sample}</li>
+                          ))}
+                        </ul>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {data.errors.length > 0 ? (
         <ul className={styles.errorList}>
@@ -275,7 +349,7 @@ function buildHeaderGuidance(comparison: ReturnType<typeof compareToBaseline>): 
       // ある場合
 
       // 注意を出す
-      lines.push("並び替えが必要（列の順序を基準に合わせる）");
+      lines.push("並び替えが必要（列の順序を最新タイプに合わせる）");
     }
   }
 
