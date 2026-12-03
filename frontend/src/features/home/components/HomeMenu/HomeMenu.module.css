@@ -1,0 +1,27 @@
+.nav {
+  margin-top: 1rem;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: inline-block;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #0b57d0;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.description {
+  margin: 0.4rem 0 0;
+  color: #444;
+  font-size: 0.95rem;
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import { useDiaryTypes } from "../../hooks/useDiaryTypes";
 import { buildHeaderGuidance, buildNamingGuidance } from "../../lib/buildDiffGuidance";
 import { buildDiffTypesCsv } from "../../lib/buildDiffTypesCsv";
 import {
@@ -11,44 +10,20 @@ import {
 import { downloadTextFile } from "../../lib/downloadTextFile";
 import { formatExtensions } from "../../lib/formatExtensions";
 import { formatYearRange } from "../../lib/formatYearRange";
+import type { DiaryTypesResponse } from "../../model/diaryTypes";
 
 import styles from "./DiaryTypeSurvey.module.css";
+
+type DiaryTypeSurveyProps = {
+  data: DiaryTypesResponse;
+};
 
 /**
  * フォーマットタイプ洗い出しの画面部品。
  * 最新タイプを基準に、差があるタイプを一覧化する。
  */
-export function DiaryTypeSurvey() {
-  const { data, error, loading } = useDiaryTypes();
-
-  /* 読み込み中か */
-  if (loading) {
-    // 読み込み中の場合
-
-    // 待ち文言を出す
-    return (
-      <p className={styles.status}>
-        読み込み中...（Excel が多い場合は初回に1分程度かかることがあります）
-      </p>
-    );
-  }
-
-  /* エラーか */
-  if (error !== null) {
-    // エラーの場合
-
-    // エラーを出す
-    return <p className={styles.status}>{error}</p>;
-  }
-
-  /* データが無いか */
-  if (data === null) {
-    // 無い場合
-
-    // フォールバック
-    return <p className={styles.status}>データがありません</p>;
-  }
-
+export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
+  const { data } = props;
   const baseline = data.baseline;
   const baselineTypeId = baseline?.typeId ?? null;
   const baselineType =

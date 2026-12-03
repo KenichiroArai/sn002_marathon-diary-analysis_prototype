@@ -90,8 +90,18 @@ java -jar target/sn002_marathon-diary-analysis_prototype-0.1.0.jar
 
 | メソッド | パス | 内容 |
 | --- | --- | --- |
-| GET | `/api/diary/types` | マラソン日記 Excel のフォーマットタイプ洗い出し |
+| GET | `/api/diary/types` | マラソン日記 Excel のフォーマットタイプ洗い出し（`?refresh=true` で再走査） |
+| POST | `/api/diary/format/align` | 最新タイプへ Excel を揃える（dry-run / バックアップ / 適用） |
 | GET | `/api/sample/hello` | サンプル挨拶（`{"message":"Hello World"}`） |
+
+### 画面ルート
+
+| パス | 内容 |
+| --- | --- |
+| `/` | トップ（機能ハブ。今後の入口をここに足す） |
+| `/diary/format/` | 日記フォーマット揃え（判別〜対象選択〜dry-run〜バックアップ〜適用〜再判別の手順画面） |
+
+揃えは原本直書きのため、手順上のバックアップが必須。適用はタイプ単位・ファイル単位・一括を画面から選べる。
 
 ### `/api/diary/types` の見方
 
@@ -130,13 +140,15 @@ pom.xml
 src/main/java/kmg/sn/sn002/
   Sn002Application.java
   diary/                     # フォーマットタイプ洗い出し
+  diaryformat/               # 最新タイプへの Excel 揃え
   sample/                    # 配線確認用のサンプル
   infrastructure/            # 共通（.env 読込、メッセージ）
 src/main/resources/
   application.yml
 frontend/                    # Next.js（App Router）+ TypeScript
   src/app/
-  src/features/diary/
+  src/features/home/         # トップ
+  src/features/diary-format/ # 判別＋揃えワークフロー
   src/features/sample/
 eclipse/                     # Eclipse の起動構成
 ```

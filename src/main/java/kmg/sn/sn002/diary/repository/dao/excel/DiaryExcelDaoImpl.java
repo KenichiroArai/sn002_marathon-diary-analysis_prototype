@@ -233,7 +233,25 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
             }
 
-            final String  text  = this.dataFormatter.formatCellValue(cell).trim();
+            final String text;
+
+            /* 数式セルか */
+            if (type == CellType.FORMULA) {
+
+                // 数式の場合
+
+                // 指紋用に数式文字列を使う
+                text = cell.getCellFormula().trim();
+
+            } else {
+
+                // それ以外の場合
+
+                // 表示文字列を使う
+                text = this.dataFormatter.formatCellValue(cell).trim();
+
+            }
+
             final boolean blank = text.isEmpty();
 
             if (blank) {

@@ -234,10 +234,13 @@ public class ArchitectureTest {
         // 処理の流れは presentation → application → domain → repository、依存はその逆とする
         final ArchRule testRule = Architectures.layeredArchitecture().consideringOnlyDependenciesInLayers()
             .layer("EntryPoint").definedBy(ArchitectureTest.ROOT_PACKAGE).layer("Presentation")
-            .definedBy("..sample.presentation..", "..diary.presentation..").layer("Application")
-            .definedBy("..sample.application..", "..diary.application..").layer("Domain")
-            .definedBy("..sample.domain..", "..diary.domain..").layer("Repository")
-            .definedBy("..sample.repository..", "..diary.repository..").optionalLayer("Infrastructure")
+            .definedBy("..sample.presentation..", "..diary.presentation..", "..diaryformat.presentation..")
+            .layer("Application")
+            .definedBy("..sample.application..", "..diary.application..", "..diaryformat.application..")
+            .layer("Domain")
+            .definedBy("..sample.domain..", "..diary.domain..", "..diaryformat.domain..").layer("Repository")
+            .definedBy("..sample.repository..", "..diary.repository..", "..diaryformat.repository..")
+            .optionalLayer("Infrastructure")
             .definedBy("kmg.sn.sn002.infrastructure..").whereLayer("EntryPoint").mayNotBeAccessedByAnyLayer()
             .whereLayer("Presentation").mayOnlyBeAccessedByLayers("Application").whereLayer("Application")
             .mayOnlyBeAccessedByLayers("Domain").whereLayer("Domain").mayOnlyBeAccessedByLayers("Repository")
@@ -265,8 +268,10 @@ public class ArchitectureTest {
 
         /* 準備 */
         final ArchRule testRule = ArchRuleDefinition.noClasses().that()
-            .resideInAnyPackage("..sample..logic..", "..diary..logic..").should().dependOnClassesThat()
-            .resideInAnyPackage("..sample..service..", "..diary..service..").allowEmptyShould(true);
+            .resideInAnyPackage("..sample..logic..", "..diary..logic..", "..diaryformat..logic..").should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("..sample..service..", "..diary..service..", "..diaryformat..service..")
+            .allowEmptyShould(true);
 
         /* テスト対象の実行 */
         testRule.check(ArchitectureTest.classes);

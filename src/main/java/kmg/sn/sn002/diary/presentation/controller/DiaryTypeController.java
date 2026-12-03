@@ -2,6 +2,7 @@ package kmg.sn.sn002.diary.presentation.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
@@ -46,12 +47,16 @@ public class DiaryTypeController {
      *
      * @since 0.1.0
      *
+     * @param refresh
+     *                キャッシュを捨てて再走査するか
+     *
      * @return レスポンス
      */
     @GetMapping("/types")
-    public DiaryTypesResponse getTypes() {
+    public DiaryTypesResponse getTypes(
+        @RequestParam(name = "refresh", defaultValue = "false") final boolean refresh) {
 
-        final DiaryTypesResponse result = this.diaryTypeService.getTypes();
+        final DiaryTypesResponse result = this.diaryTypeService.getTypes(refresh);
         return result;
 
     }

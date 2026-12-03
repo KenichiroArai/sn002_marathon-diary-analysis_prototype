@@ -23,6 +23,7 @@ const nextConfig: NextConfig = isDev
     }
   : {
       output: "export",
+      trailingSlash: true,
       images: { unoptimized: true },
     };
 

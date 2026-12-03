@@ -39,6 +39,52 @@ public class DiaryExcelDaoImplTest {
     }
 
     /**
+     * read のテスト - 正常系:数式セルは数式文字列をヘッダにする
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalFormulaHeader(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path yearDir = tempDir.resolve("2026年");
+        Files.createDirectories(yearDir);
+        final Path excel = yearDir.resolve("マラソン日記_2026年12月.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet = workbook.createSheet("1");
+            final var row   = sheet.createRow(0);
+            row.createCell(0).setCellValue("合計時間");
+            row.createCell(1).setCellFormula("SUM(D:D)");
+            row.createCell(2).setCellValue("合計数");
+            row.createCell(3).setCellFormula("COUNT(A:A)");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of("合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)"), dto.getRawHeaders());
+
+    }
+
+    /**
      * list / read のテスト - 正常系
      *
      * @since 0.1.0

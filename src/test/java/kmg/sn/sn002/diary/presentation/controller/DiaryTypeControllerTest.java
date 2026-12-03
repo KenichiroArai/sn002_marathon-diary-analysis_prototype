@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -79,7 +80,7 @@ public class DiaryTypeControllerTest {
         final DiaryTypeBaselineDto baseline = new DiaryTypeBaselineDto("2006年/a.xlsx", 2006, "T1");
         final DiaryTypesResponse   response = new DiaryTypesResponse("D:/diary", 1, 1, 0, List.of(item), List.of(),
             baseline);
-        Mockito.when(this.diaryTypeService.getTypes()).thenReturn(response);
+        Mockito.when(this.diaryTypeService.getTypes(ArgumentMatchers.anyBoolean())).thenReturn(response);
 
         /* テスト対象の実行 */
         final MvcResult testResult = this.mockMvc.perform(MockMvcRequestBuilders.get("/api/diary/types")).andReturn();

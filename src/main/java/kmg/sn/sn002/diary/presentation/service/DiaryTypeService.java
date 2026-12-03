@@ -22,4 +22,23 @@ public interface DiaryTypeService {
      */
     DiaryTypesResponse getTypes();
 
+    /**
+     * タイプ洗い出し結果を返す。
+     *
+     * @since 0.1.0
+     *
+     * @param refresh
+     *                キャッシュを捨てて再走査するか
+     *
+     * @return レスポンス
+     */
+    DiaryTypesResponse getTypes(boolean refresh);
+
+    /**
+     * 洗い出しキャッシュを破棄する。
+     *
+     * @since 0.1.0
+     */
+    void clearCache();
+
 }

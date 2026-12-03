@@ -83,7 +83,32 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
      * @since 0.1.0
      */
     @Override
+    public void clearCache() {
+
+        this.cachedResponse = null;
+
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 0.1.0
+     */
+    @Override
     public DiaryTypesResponse getTypes() {
+
+        final DiaryTypesResponse result = this.getTypes(false);
+        return result;
+
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 0.1.0
+     */
+    @Override
+    public DiaryTypesResponse getTypes(final boolean refresh) {
 
         final DiaryTypesResponse result;
         final Path               rootDir = this.properties.getRootDir();
@@ -96,6 +121,16 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
             final DiaryTypeErrorDto error = new DiaryTypeErrorDto("", "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-1$ //$NON-NLS-2$
             result = new DiaryTypesResponse("", 0, 0, 1, List.of(), List.of(error), null); //$NON-NLS-1$
             return result;
+
+        }
+
+        /* 再取得か */
+        if (refresh) {
+
+            // 再取得の場合
+
+            // キャッシュを捨てる
+            this.clearCache();
 
         }
 
