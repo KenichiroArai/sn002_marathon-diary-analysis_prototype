@@ -11,8 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import kmg.core.infrastructure.utils.KmgListUtils;
 import kmg.core.infrastructure.type.KmgString;
+import kmg.core.infrastructure.utils.KmgListUtils;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
@@ -72,11 +72,11 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
      * @since 0.1.0
      *
      * @param properties
-     *                       日記設定
+     *                         日記設定
      * @param diaryTypeService
-     *                       タイプ洗い出しサービス
+     *                         タイプ洗い出しサービス
      * @param alignLogic
-     *                       フォーマット揃えロジック
+     *                         フォーマット揃えロジック
      */
     public DiaryFormatServiceImpl(final DiaryPropertiesModel properties, final DiaryTypeService diaryTypeService,
         final DiaryFormatAlignLogic alignLogic) {
@@ -109,8 +109,8 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
             // 未設定の場合
 
             // 失敗だけ返す
-            final DiaryFormatAlignFileResultDto fileResult = new DiaryFormatAlignFileResultDto("",
-                "failed", "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-1$ //$NON-NLS-2$
+            final DiaryFormatAlignFileResultDto fileResult
+                = new DiaryFormatAlignFileResultDto("", "failed", "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-2$ //$NON-NLS-3$
             result = new DiaryFormatAlignResponse(request.isDryRun(), null, List.of(fileResult), 0, 0, 0, 1);
             return result;
 
@@ -134,8 +134,8 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
                 // 失敗の場合
 
                 // 失敗だけ返す
-                final DiaryFormatAlignFileResultDto fileResult = new DiaryFormatAlignFileResultDto("",
-                    "failed", caught.getMessage()); //$NON-NLS-1$
+                final DiaryFormatAlignFileResultDto fileResult
+                    = new DiaryFormatAlignFileResultDto("", "failed", caught.getMessage()); //$NON-NLS-2$
                 result = new DiaryFormatAlignResponse(request.isDryRun(), null, List.of(fileResult), 0, 0, 0, 1);
                 return result;
 
@@ -148,10 +148,10 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
         final List<String> targetHeaders = this.resolveTargetHeaders();
 
         DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: 開始 dryRun={} files={}", Boolean.valueOf(request.isDryRun()),
-            Integer.valueOf(relativePaths.size())); //$NON-NLS-1$
+            Integer.valueOf(relativePaths.size()));
 
-        final DiaryFormatAlignResultModel aligned = this.alignLogic.align(rootDir, relativePaths, targetHeaders,
-            request.isDryRun());
+        final DiaryFormatAlignResultModel aligned
+            = this.alignLogic.align(rootDir, relativePaths, targetHeaders, request.isDryRun());
 
         /* 適用後か */
         if (!request.isDryRun()) {
@@ -239,8 +239,8 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
      */
     private List<String> resolveTargetHeaders() {
 
-        final List<String>           result;
-        final DiaryTypesResponse     types    = this.diaryTypeService.getTypes();
+        final List<String>         result;
+        final DiaryTypesResponse   types    = this.diaryTypeService.getTypes();
         final DiaryTypeBaselineDto baseline = types.getBaseline();
 
         /* 基準が無いか */
@@ -282,11 +282,11 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
      * @since 0.1.0
      *
      * @param dryRun
-     *                      dry-run か
+     *                       dry-run か
      * @param backupPathText
-     *                      バックアップ先
+     *                       バックアップ先
      * @param aligned
-     *                      業務結果
+     *                       業務結果
      *
      * @return レスポンス
      */

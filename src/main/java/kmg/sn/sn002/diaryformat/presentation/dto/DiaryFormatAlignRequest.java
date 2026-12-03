@@ -52,13 +52,13 @@ public class DiaryFormatAlignRequest {
      * @since 0.1.0
      *
      * @param dryRun
-     *                 dry-run か
+     *                dry-run か
      * @param backup
-     *                 バックアップするか
+     *                バックアップするか
      * @param paths
-     *                 相対パス
+     *                相対パス
      * @param typeIds
-     *                 タイプ ID
+     *                タイプ ID
      */
     @JsonCreator
     public DiaryFormatAlignRequest(@JsonProperty("dryRun") final boolean dryRun,
@@ -103,34 +103,6 @@ public class DiaryFormatAlignRequest {
     }
 
     /**
-     * バックアップするかを返す。
-     *
-     * @since 0.1.0
-     *
-     * @return バックアップするか
-     */
-    public boolean isBackup() {
-
-        final boolean result = this.backup;
-        return result;
-
-    }
-
-    /**
-     * dry-run かを返す。
-     *
-     * @since 0.1.0
-     *
-     * @return dry-run か
-     */
-    public boolean isDryRun() {
-
-        final boolean result = this.dryRun;
-        return result;
-
-    }
-
-    /**
      * 相対パス一覧を返す。
      *
      * @since 0.1.0
@@ -154,6 +126,34 @@ public class DiaryFormatAlignRequest {
     public List<String> getTypeIds() {
 
         final List<String> result = Collections.unmodifiableList(this.typeIds);
+        return result;
+
+    }
+
+    /**
+     * バックアップするかを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return バックアップするか
+     */
+    public boolean isBackup() {
+
+        final boolean result = this.backup;
+        return result;
+
+    }
+
+    /**
+     * dry-run かを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return dry-run か
+     */
+    public boolean isDryRun() {
+
+        final boolean result = this.dryRun;
         return result;
 
     }

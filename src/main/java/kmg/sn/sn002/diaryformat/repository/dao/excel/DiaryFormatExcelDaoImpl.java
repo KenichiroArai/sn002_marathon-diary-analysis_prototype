@@ -9,7 +9,6 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,8 +24,8 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Repository;
 
-import kmg.core.infrastructure.utils.KmgListUtils;
 import kmg.core.infrastructure.type.KmgString;
+import kmg.core.infrastructure.utils.KmgListUtils;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diaryformat.domain.logic.DiaryFormatHeaderRules;
@@ -43,6 +42,78 @@ import kmg.sn.sn002.diaryformat.domain.repository.dao.DiaryFormatExcelDao;
  */
 @Repository
 public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
+
+    /**
+     * 1 ファイル処理の戻り値
+     *
+     * @author KenichiroArai
+     *
+     * @since 0.1.0
+     *
+     * @version 0.1.0
+     */
+    private static final class AlignOutcome {
+
+        /**
+         * 状態
+         *
+         * @since 0.1.0
+         */
+        private final String status;
+
+        /**
+         * メッセージ
+         *
+         * @since 0.1.0
+         */
+        private final String message;
+
+        /**
+         * コンストラクタ
+         *
+         * @since 0.1.0
+         *
+         * @param status
+         *                状態
+         * @param message
+         *                メッセージ
+         */
+        private AlignOutcome(final String status, final String message) {
+
+            this.status = status;
+            this.message = message;
+
+        }
+
+        /**
+         * メッセージを返す。
+         *
+         * @since 0.1.0
+         *
+         * @return メッセージ
+         */
+        private String message() {
+
+            final String result = this.message;
+            return result;
+
+        }
+
+        /**
+         * 状態を返す。
+         *
+         * @since 0.1.0
+         *
+         * @return 状態
+         */
+        private String status() {
+
+            final String result = this.status;
+            return result;
+
+        }
+
+    }
 
     /**
      * 正当な Excel でも styles.xml などが高圧縮になり、既定の Zip bomb 判定に掛かることがある。
@@ -93,6 +164,24 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
+     * 例外から失敗メッセージを作る。
+     *
+     * @since 0.1.0
+     *
+     * @param caught
+     *               例外
+     *
+     * @return メッセージ
+     */
+    static String resolveFailureMessage(final Exception caught) {
+
+        final String rawMessage = caught.getMessage();
+        final String result     = (rawMessage == null) ? caught.getClass().getSimpleName() : rawMessage;
+        return result;
+
+    }
+
+    /**
      * 分類ロジック
      *
      * @since 0.1.0
@@ -119,9 +208,9 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      * @since 0.1.0
      *
      * @param classifyLogic
-     *                     分類ロジック
+     *                      分類ロジック
      * @param headerRules
-     *                     ヘッダルール
+     *                      ヘッダルール
      */
     public DiaryFormatExcelDaoImpl(final DiaryTypeClassifyLogic classifyLogic,
         final DiaryFormatHeaderRules headerRules) {
@@ -129,6 +218,135 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
         this.classifyLogic = classifyLogic;
         this.headerRules = headerRules;
         this.dataFormatter = new DataFormatter();
+
+    }
+
+    /**
+     * 1 ファイルの日シートを目標ヘッダへ揃える。
+     *
+     * @since 0.1.0
+     *
+     * @param absolutePath
+     *                      ファイルの絶対パス
+     * @param relativePath
+     *                      ルートからの相対パス
+     * @param targetHeaders
+     *                      目標ヘッダ列
+     * @param dryRun
+     *                      適用せず計画だけか
+     *
+     * @return 1 ファイルの結果
+     */
+    @Override
+    public DiaryFormatAlignFileResultDto alignFile(final Path absolutePath, final String relativePath,
+        final List<String> targetHeaders, final boolean dryRun) {
+
+        /* ファイルが無いか */
+        if (!Files.isRegularFile(absolutePath)) {
+
+            // 無い場合
+
+            // 失敗
+            final DiaryFormatAlignFileResultDto result
+                = new DiaryFormatAlignFileResultDto(relativePath, DiaryFormatExcelDaoImpl.STATUS_FAILED, "ファイルがありません"); //$NON-NLS-1$
+            return result;
+
+        }
+
+        /* 目標ヘッダが空か */
+        if (KmgListUtils.isEmpty(targetHeaders)) {
+
+            // 空の場合
+
+            // 失敗
+            final DiaryFormatAlignFileResultDto result = new DiaryFormatAlignFileResultDto(relativePath,
+                DiaryFormatExcelDaoImpl.STATUS_FAILED, "基準タイプのヘッダが解決できません"); //$NON-NLS-1$
+            return result;
+
+        }
+
+        try {
+
+            final AlignOutcome                  outcome = this.processWorkbook(absolutePath, targetHeaders, dryRun);
+            final DiaryFormatAlignFileResultDto result  = new DiaryFormatAlignFileResultDto(relativePath,
+                outcome.status(), outcome.message());
+            return result;
+
+        } catch (final Exception caught) {
+
+            // 処理に失敗した場合
+
+            // 失敗
+            final String                        message = DiaryFormatExcelDaoImpl.resolveFailureMessage(caught);
+            final DiaryFormatAlignFileResultDto result  = new DiaryFormatAlignFileResultDto(relativePath,
+                DiaryFormatExcelDaoImpl.STATUS_FAILED, message);
+            return result;
+
+        }
+
+    }
+
+    /**
+     * 日シートを揃える。
+     *
+     * @since 0.1.0
+     *
+     * @param workbook
+     *                      ワークブック
+     * @param targetHeaders
+     *                      目標ヘッダ
+     * @param changeNotes
+     *                      変更メモ
+     *
+     * @return 変更があったか
+     */
+    private boolean alignSheets(final Workbook workbook, final List<String> targetHeaders,
+        final List<String> changeNotes) {
+
+        boolean   result     = false;
+        final int sheetCount = workbook.getNumberOfSheets();
+
+        for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++) {
+
+            final Sheet  sheet          = workbook.getSheetAt(sheetIndex);
+            final String sheetName      = sheet.getSheetName();
+            final String normalizedName = this.classifyLogic.normalizeSheetName(sheetName);
+
+            /* 日シートか */
+            if (!this.classifyLogic.isDaySheet(normalizedName)) {
+
+                // 日シートでない場合
+
+                // 飛ばす
+                continue;
+
+            }
+
+            /* シート名を数字へリネームするか */
+            final String numberName = this.headerRules.toNumberSheetName(normalizedName);
+
+            if (numberName != null) {
+
+                /* 既に同じ名前か */
+                if (!KmgString.equals(sheetName, numberName)) {
+
+                    // 違う場合
+
+                    // リネームする
+                    workbook.setSheetName(sheetIndex, numberName);
+                    changeNotes.add(KmgString.concat("シート名: ", sheetName, " -> ", numberName)); //$NON-NLS-1$ //$NON-NLS-2$
+                    result = true;
+
+                }
+
+            }
+
+            final boolean sheetChanged = this.rebuildSheetColumns(sheet, targetHeaders, changeNotes);
+            result = result || sheetChanged;
+
+        }
+
+        return result;
 
     }
 
@@ -208,368 +426,50 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
-     * 1 ファイルの日シートを目標ヘッダへ揃える。
+     * 処理結果を組み立てる。
      *
      * @since 0.1.0
      *
-     * @param absolutePath
-     *                        ファイルの絶対パス
-     * @param relativePath
-     *                        ルートからの相対パス
-     * @param targetHeaders
-     *                        目標ヘッダ列
+     * @param anyChange
+     *                    変更があったか
+     * @param changeNotes
+     *                    変更メモ
      * @param dryRun
-     *                        適用せず計画だけか
-     *
-     * @return 1 ファイルの結果
-     */
-    @Override
-    public DiaryFormatAlignFileResultDto alignFile(final Path absolutePath, final String relativePath,
-        final List<String> targetHeaders, final boolean dryRun) {
-
-        /* ファイルが無いか */
-        if (!Files.isRegularFile(absolutePath)) {
-
-            // 無い場合
-
-            // 失敗
-            final DiaryFormatAlignFileResultDto result = new DiaryFormatAlignFileResultDto(relativePath,
-                DiaryFormatExcelDaoImpl.STATUS_FAILED, "ファイルがありません"); //$NON-NLS-1$
-            return result;
-
-        }
-
-        /* 目標ヘッダが空か */
-        if (KmgListUtils.isEmpty(targetHeaders)) {
-
-            // 空の場合
-
-            // 失敗
-            final DiaryFormatAlignFileResultDto result = new DiaryFormatAlignFileResultDto(relativePath,
-                DiaryFormatExcelDaoImpl.STATUS_FAILED, "基準タイプのヘッダが解決できません"); //$NON-NLS-1$
-            return result;
-
-        }
-
-        try {
-
-            final AlignOutcome              outcome = this.processWorkbook(absolutePath, targetHeaders, dryRun);
-            final DiaryFormatAlignFileResultDto result = new DiaryFormatAlignFileResultDto(relativePath,
-                outcome.status(), outcome.message());
-            return result;
-
-        } catch (final Exception caught) {
-
-            // 処理に失敗した場合
-
-            // 失敗
-            final String message = DiaryFormatExcelDaoImpl.resolveFailureMessage(caught);
-            final DiaryFormatAlignFileResultDto result = new DiaryFormatAlignFileResultDto(relativePath,
-                DiaryFormatExcelDaoImpl.STATUS_FAILED, message);
-            return result;
-
-        }
-
-    }
-
-    /**
-     * 例外から失敗メッセージを作る。
-     *
-     * @since 0.1.0
-     *
-     * @param caught
-     *               例外
-     *
-     * @return メッセージ
-     */
-    static String resolveFailureMessage(final Exception caught) {
-
-        final String rawMessage = caught.getMessage();
-        final String result     = (rawMessage == null) ? caught.getClass().getSimpleName() : rawMessage;
-        return result;
-
-    }
-
-    /**
-     * ワークブックを開いて揃える。
-     *
-     * @since 0.1.0
-     *
-     * @param absolutePath
-     *                        絶対パス
-     * @param targetHeaders
-     *                        目標ヘッダ
-     * @param dryRun
-     *                        dry-run か
+     *                    dry-run か
      *
      * @return 処理結果
-     *
-     * @throws Exception
-     *                     処理失敗
      */
-    private AlignOutcome processWorkbook(final Path absolutePath, final List<String> targetHeaders, final boolean dryRun)
-        throws Exception {
+    private AlignOutcome buildOutcome(final boolean anyChange, final List<String> changeNotes, final boolean dryRun) {
 
-        final AlignOutcome            result;
-        final List<String>            changeNotes = new ArrayList<>();
-        boolean                       anyChange   = false;
+        final AlignOutcome result;
+        final String       noteText = String.join("; ", changeNotes); //$NON-NLS-1$
 
-        final Workbook workbook;
+        /* dry-run か */
+        if (dryRun) {
 
-        // xlsx / xlsm など（読み込み後はメモリ上のブックのみ扱う）
-        try (InputStream inputStream = Files.newInputStream(absolutePath)) {
+            /* 変更があるか */
+            if (anyChange) {
 
-            workbook = WorkbookFactory.create(inputStream);
+                // 計画
+                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_PLANNED, noteText);
 
-        }
-
-        try (Workbook workbookToClose = workbook) {
-
-            anyChange = this.alignSheets(workbookToClose, targetHeaders, changeNotes);
-
-            /* dry-run か */
-            if (dryRun) {
-
-                // の場合
-
-                // 書き込まない
-                result = this.buildOutcome(anyChange, changeNotes, true);
-                return result;
-
-            }
-
-            /* 変更が無いか */
-            if (!anyChange) {
-
-                // 無い場合
+            } else {
 
                 // スキップ
-                result = this.buildOutcome(false, changeNotes, false);
-                return result;
+                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
 
             }
 
-            // 保存する
-            try (FileOutputStream outputStream = new FileOutputStream(absolutePath.toFile())) {
+        } else /* 変更があるか */
+        if (anyChange) {
 
-                workbookToClose.write(outputStream);
+            // 成功
+            result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SUCCESS, noteText);
 
-            }
+        } else {
 
-            result = this.buildOutcome(true, changeNotes, false);
-
-        }
-
-        return result;
-
-    }
-
-    /**
-     * 日シートを揃える。
-     *
-     * @since 0.1.0
-     *
-     * @param workbook
-     *                       ワークブック
-     * @param targetHeaders
-     *                       目標ヘッダ
-     * @param changeNotes
-     *                       変更メモ
-     *
-     * @return 変更があったか
-     */
-    private boolean alignSheets(final Workbook workbook, final List<String> targetHeaders,
-        final List<String> changeNotes) {
-
-        boolean result = false;
-        final int sheetCount = workbook.getNumberOfSheets();
-
-        for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++) {
-
-            final Sheet sheet     = workbook.getSheetAt(sheetIndex);
-            final String sheetName = sheet.getSheetName();
-            final String normalizedName = this.classifyLogic.normalizeSheetName(sheetName);
-
-            /* 日シートか */
-            if (!this.classifyLogic.isDaySheet(normalizedName)) {
-
-                // 日シートでない場合
-
-                // 飛ばす
-                continue;
-
-            }
-
-            /* シート名を数字へリネームするか */
-            final String numberName = this.headerRules.toNumberSheetName(normalizedName);
-
-            if (numberName != null) {
-
-                /* 既に同じ名前か */
-                if (!KmgString.equals(sheetName, numberName)) {
-
-                    // 違う場合
-
-                    // リネームする
-                    workbook.setSheetName(sheetIndex, numberName);
-                    changeNotes.add(KmgString.concat("シート名: ", sheetName, " -> ", numberName)); //$NON-NLS-1$ //$NON-NLS-2$
-                    result = true;
-
-                }
-
-            }
-
-            final boolean sheetChanged = this.rebuildSheetColumns(sheet, targetHeaders, changeNotes);
-            result = result || sheetChanged;
-
-        }
-
-        return result;
-
-    }
-
-    /**
-     * シート列を目標ヘッダ幅に再構成する。
-     *
-     * @since 0.1.0
-     *
-     * @param sheet
-     *                       シート
-     * @param targetHeaders
-     *                       目標ヘッダ
-     * @param changeNotes
-     *                       変更メモ
-     *
-     * @return 変更があったか
-     */
-    private boolean rebuildSheetColumns(final Sheet sheet, final List<String> targetHeaders,
-        final List<String> changeNotes) {
-
-        boolean      result  = false;
-        final Row    headerRow = sheet.getRow(0);
-        final Map<String, Integer> sourceByNormalized = this.buildSourceColumnMap(headerRow);
-
-        /* 現在のヘッダ行と目標が同じか */
-        final boolean headerSame = this.isHeaderRowSame(headerRow, targetHeaders, sourceByNormalized);
-
-        if (!headerSame) {
-
-            // 違う場合
-
-            // ヘッダ変更あり
-            changeNotes.add("ヘッダ列を再構成"); //$NON-NLS-1$
-            result = true;
-
-        }
-
-        final int targetWidth = targetHeaders.size();
-        final int lastRow     = sheet.getLastRowNum();
-
-        for (int rowIndex = 0; rowIndex <= lastRow; rowIndex++) {
-
-            Row row = sheet.getRow(rowIndex);
-
-            if (row == null) {
-
-                // 行が無い場合
-
-                // 作成する
-                row = sheet.createRow(rowIndex);
-
-            }
-
-            /* 目標列を埋める */
-            for (int colIndex = 0; colIndex < targetWidth; colIndex++) {
-
-                final String  targetHeader = targetHeaders.get(colIndex);
-                final Cell    cell         = this.getOrCreateCell(row, colIndex);
-
-                /* 1 行目か */
-                if (rowIndex == 0) {
-
-                    /* 数式ヘッダか */
-                    if (this.headerRules.isFormulaHeader(targetHeader)) {
-
-                        // 数式を入れる
-                        this.setCellFormula(cell, targetHeader);
-
-                    } else {
-
-                        // ラベルを入れる
-                        cell.setCellValue(targetHeader);
-
-                    }
-
-                } else {
-
-                    /* 数式列か */
-                    if (this.headerRules.isFormulaHeader(targetHeader)) {
-
-                        // データ行は空にする
-                        cell.setBlank();
-
-                    } else {
-
-                        // ラベル列はソースからコピー
-                        final String normalized = this.headerRules.normalizeLabel(targetHeader);
-                        final Integer sourceCol = sourceByNormalized.get(normalized);
-
-                        if (sourceCol == null) {
-
-                            // 見つからない場合
-
-                            // 空白
-                            cell.setBlank();
-
-                        } else {
-
-                            // コピーする
-                            final Cell sourceCell = row.getCell(sourceCol);
-
-                            if (sourceCell == null) {
-
-                                // 無い場合
-
-                                // 空白
-                                cell.setBlank();
-
-                            } else {
-
-                                // 値をコピーする
-                                this.copyCellValue(sourceCell, cell);
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-            /* 余分な列を消す */
-            final short oldLast = row.getLastCellNum();
-
-            if (oldLast > targetWidth) {
-
-                for (int colIndex = targetWidth; colIndex < oldLast; colIndex++) {
-
-                    final Cell extra = row.getCell(colIndex);
-
-                    if (extra != null) {
-
-                        // セルがある場合
-
-                        // 消す
-                        row.removeCell(extra);
-                        result = true;
-
-                    }
-
-                }
-
-            }
+            // スキップ
+            result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
 
         }
 
@@ -615,7 +515,7 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
             }
 
-            final String raw = this.readCellLabel(cell);
+            final String  raw   = this.readCellLabel(cell);
             final boolean blank = KmgString.isBlank(raw);
 
             if (blank) {
@@ -645,214 +545,13 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
                 // 未登録の場合
 
                 // 先頭勝ちで登録する
-                result.put(normalized, Integer.valueOf(colIndex));
+                result.put(normalized, colIndex);
 
             }
 
         }
 
         return result;
-
-    }
-
-    /**
-     * ヘッダ行が目標と同等か。
-     *
-     * @since 0.1.0
-     *
-     * @param headerRow
-     *                             ヘッダ行
-     * @param targetHeaders
-     *                             目標
-     * @param sourceByNormalized
-     *                             ソースマップ
-     *
-     * @return 同等なら true
-     */
-    private boolean isHeaderRowSame(final Row headerRow, final List<String> targetHeaders,
-        final Map<String, Integer> sourceByNormalized) {
-
-        final boolean result;
-
-        if (headerRow == null) {
-
-            // 行が無い場合
-
-            // 違う
-            result = false;
-            return result;
-
-        }
-
-        boolean same = true;
-
-        for (int colIndex = 0; colIndex < targetHeaders.size(); colIndex++) {
-
-            final String targetHeader = targetHeaders.get(colIndex);
-
-            /* 数式ヘッダか */
-            if (this.headerRules.isFormulaHeader(targetHeader)) {
-
-                final Cell cell = headerRow.getCell(colIndex);
-                final String actual = (cell == null) ? "" : this.readCellLabel(cell); //$NON-NLS-1$
-
-                /* 数式が一致するか */
-                if (!KmgString.equalsIgnoreCase(actual.trim(), targetHeader.trim())) {
-
-                    // 一致しない場合
-
-                    // 違う
-                    same = false;
-                    break;
-
-                }
-
-            } else {
-
-                final String normalized = this.headerRules.normalizeLabel(targetHeader);
-                final Integer sourceCol = sourceByNormalized.get(normalized);
-
-                if (sourceCol == null) {
-
-                    // 元列が無い場合
-
-                    // 違う
-                    same = false;
-                    break;
-
-                }
-
-                if (sourceCol.intValue() != colIndex) {
-
-                    // 列位置が違う場合
-
-                    // 違う
-                    same = false;
-                    break;
-
-                }
-
-                final Cell  cell    = headerRow.getCell(colIndex);
-                final String actual = (cell == null) ? "" : this.readCellLabel(cell); //$NON-NLS-1$
-
-                /* 表示ラベルが目標と一致するか */
-                if (!KmgString.equals(actual.trim(), targetHeader.trim())) {
-
-                    // 一致しない場合
-
-                    // 違う
-                    same = false;
-                    break;
-
-                }
-
-            }
-
-        }
-
-        result = same;
-        return result;
-
-    }
-
-    /**
-     * セルラベルを読む。
-     *
-     * @since 0.1.0
-     *
-     * @param cell
-     *             セル
-     *
-     * @return ラベル
-     */
-    private String readCellLabel(final Cell cell) {
-
-        final String result;
-        final CellType type = cell.getCellType();
-
-        /* 数式セルか */
-        if (type == CellType.FORMULA) {
-
-            // 数式の場合
-
-            // 数式文字列
-            result = cell.getCellFormula().trim();
-
-        } else {
-
-            // それ以外の場合
-
-            // 表示文字列
-            result = this.dataFormatter.formatCellValue(cell).trim();
-
-        }
-
-        return result;
-
-    }
-
-    /**
-     * セルを取得または作成する。
-     *
-     * @since 0.1.0
-     *
-     * @param row
-     *                  行
-     * @param colIndex
-     *                  列
-     *
-     * @return セル
-     */
-    private Cell getOrCreateCell(final Row row, final int colIndex) {
-
-        final Cell result;
-        final Cell existing = row.getCell(colIndex);
-
-        if (existing != null) {
-
-            // 既にある場合
-
-            // そのまま
-            result = existing;
-
-        } else {
-
-            // 無い場合
-
-            // 作る
-            result = row.createCell(colIndex);
-
-        }
-
-        return result;
-
-    }
-
-    /**
-     * 数式をセルに設定する。
-     *
-     * @since 0.1.0
-     *
-     * @param cell
-     *                  セル
-     * @param formulaText
-     *                  数式（= 無し可）
-     */
-    private void setCellFormula(final Cell cell, final String formulaText) {
-
-        String formula = formulaText.trim();
-
-        /* 先頭が = か */
-        if (formula.startsWith("=")) { //$NON-NLS-1$
-
-            // = がある場合
-
-            // 除去する
-            formula = formula.substring(1);
-
-        }
-
-        cell.setCellFormula(formula);
 
     }
 
@@ -929,52 +628,388 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
-     * 処理結果を組み立てる。
+     * セルを取得または作成する。
      *
      * @since 0.1.0
      *
-     * @param anyChange
-     *                      変更があったか
-     * @param changeNotes
-     *                      変更メモ
+     * @param row
+     *                 行
+     * @param colIndex
+     *                 列
+     *
+     * @return セル
+     */
+    private Cell getOrCreateCell(final Row row, final int colIndex) {
+
+        final Cell result;
+        final Cell existing = row.getCell(colIndex);
+
+        if (existing != null) {
+
+            // 既にある場合
+
+            // そのまま
+            result = existing;
+
+        } else {
+
+            // 無い場合
+
+            // 作る
+            result = row.createCell(colIndex);
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * ヘッダ行が目標と同等か。
+     *
+     * @since 0.1.0
+     *
+     * @param headerRow
+     *                           ヘッダ行
+     * @param targetHeaders
+     *                           目標
+     * @param sourceByNormalized
+     *                           ソースマップ
+     *
+     * @return 同等なら true
+     */
+    private boolean isHeaderRowSame(final Row headerRow, final List<String> targetHeaders,
+        final Map<String, Integer> sourceByNormalized) {
+
+        final boolean result;
+
+        if (headerRow == null) {
+
+            // 行が無い場合
+
+            // 違う
+            result = false;
+            return result;
+
+        }
+
+        boolean same = true;
+
+        for (int colIndex = 0; colIndex < targetHeaders.size(); colIndex++) {
+
+            final String targetHeader = targetHeaders.get(colIndex);
+
+            /* 数式ヘッダか */
+            if (this.headerRules.isFormulaHeader(targetHeader)) {
+
+                final Cell   cell   = headerRow.getCell(colIndex);
+                final String actual = (cell == null) ? "" : this.readCellLabel(cell); //$NON-NLS-1$
+
+                /* 数式が一致するか */
+                if (!KmgString.equalsIgnoreCase(actual.trim(), targetHeader.trim())) {
+
+                    // 一致しない場合
+
+                    // 違う
+                    same = false;
+                    break;
+
+                }
+
+            } else {
+
+                final String  normalized = this.headerRules.normalizeLabel(targetHeader);
+                final Integer sourceCol  = sourceByNormalized.get(normalized);
+
+                if (sourceCol == null) {
+
+                    // 元列が無い場合
+
+                    // 違う
+                    same = false;
+                    break;
+
+                }
+
+                if (sourceCol.intValue() != colIndex) {
+
+                    // 列位置が違う場合
+
+                    // 違う
+                    same = false;
+                    break;
+
+                }
+
+                final Cell   cell   = headerRow.getCell(colIndex);
+                final String actual = (cell == null) ? "" : this.readCellLabel(cell); //$NON-NLS-1$
+
+                /* 表示ラベルが目標と一致するか */
+                if (!KmgString.equals(actual.trim(), targetHeader.trim())) {
+
+                    // 一致しない場合
+
+                    // 違う
+                    same = false;
+                    break;
+
+                }
+
+            }
+
+        }
+
+        result = same;
+        return result;
+
+    }
+
+    /**
+     * ワークブックを開いて揃える。
+     *
+     * @since 0.1.0
+     *
+     * @param absolutePath
+     *                      絶対パス
+     * @param targetHeaders
+     *                      目標ヘッダ
      * @param dryRun
      *                      dry-run か
      *
      * @return 処理結果
+     *
+     * @throws Exception
+     *                   処理失敗
      */
-    private AlignOutcome buildOutcome(final boolean anyChange, final List<String> changeNotes, final boolean dryRun) {
+    private AlignOutcome processWorkbook(final Path absolutePath, final List<String> targetHeaders,
+        final boolean dryRun) throws Exception {
 
         final AlignOutcome result;
-        final String       noteText = String.join("; ", changeNotes); //$NON-NLS-1$
+        final List<String> changeNotes = new ArrayList<>();
+        boolean            anyChange   = false;
 
-        /* dry-run か */
-        if (dryRun) {
+        final Workbook workbook;
 
-            /* 変更があるか */
-            if (anyChange) {
+        // xlsx / xlsm など（読み込み後はメモリ上のブックのみ扱う）
+        try (InputStream inputStream = Files.newInputStream(absolutePath)) {
 
-                // 計画
-                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_PLANNED, noteText);
+            workbook = WorkbookFactory.create(inputStream);
 
-            } else {
+        }
 
-                // スキップ
-                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
+        try (Workbook workbookToClose = workbook) {
+
+            anyChange = this.alignSheets(workbookToClose, targetHeaders, changeNotes);
+
+            /* dry-run か */
+            if (dryRun) {
+
+                // の場合
+
+                // 書き込まない
+                result = this.buildOutcome(anyChange, changeNotes, true);
+                return result;
 
             }
 
-        } else {
+            /* 変更が無いか */
+            if (!anyChange) {
 
-            /* 変更があるか */
-            if (anyChange) {
-
-                // 成功
-                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SUCCESS, noteText);
-
-            } else {
+                // 無い場合
 
                 // スキップ
-                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
+                result = this.buildOutcome(false, changeNotes, false);
+                return result;
+
+            }
+
+            // 保存する
+            try (FileOutputStream outputStream = new FileOutputStream(absolutePath.toFile())) {
+
+                workbookToClose.write(outputStream);
+
+            }
+
+            result = this.buildOutcome(true, changeNotes, false);
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * セルラベルを読む。
+     *
+     * @since 0.1.0
+     *
+     * @param cell
+     *             セル
+     *
+     * @return ラベル
+     */
+    private String readCellLabel(final Cell cell) {
+
+        final String   result;
+        final CellType type = cell.getCellType();
+
+        /* 数式セルか */
+        if (type == CellType.FORMULA) {
+
+            // 数式の場合
+
+            // 数式文字列
+            result = cell.getCellFormula().trim();
+
+        } else {
+
+            // それ以外の場合
+
+            // 表示文字列
+            result = this.dataFormatter.formatCellValue(cell).trim();
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * シート列を目標ヘッダ幅に再構成する。
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *                      シート
+     * @param targetHeaders
+     *                      目標ヘッダ
+     * @param changeNotes
+     *                      変更メモ
+     *
+     * @return 変更があったか
+     */
+    private boolean rebuildSheetColumns(final Sheet sheet, final List<String> targetHeaders,
+        final List<String> changeNotes) {
+
+        boolean                    result             = false;
+        final Row                  headerRow          = sheet.getRow(0);
+        final Map<String, Integer> sourceByNormalized = this.buildSourceColumnMap(headerRow);
+
+        /* 現在のヘッダ行と目標が同じか */
+        final boolean headerSame = this.isHeaderRowSame(headerRow, targetHeaders, sourceByNormalized);
+
+        if (!headerSame) {
+
+            // 違う場合
+
+            // ヘッダ変更あり
+            changeNotes.add("ヘッダ列を再構成"); //$NON-NLS-1$
+            result = true;
+
+        }
+
+        final int targetWidth = targetHeaders.size();
+        final int lastRow     = sheet.getLastRowNum();
+
+        for (int rowIndex = 0; rowIndex <= lastRow; rowIndex++) {
+
+            Row row = sheet.getRow(rowIndex);
+
+            if (row == null) {
+
+                // 行が無い場合
+
+                // 作成する
+                row = sheet.createRow(rowIndex);
+
+            }
+
+            /* 目標列を埋める */
+            for (int colIndex = 0; colIndex < targetWidth; colIndex++) {
+
+                final String targetHeader = targetHeaders.get(colIndex);
+                final Cell   cell         = this.getOrCreateCell(row, colIndex);
+
+                /* 1 行目か */
+                if (rowIndex == 0) {
+
+                    /* 数式ヘッダか */
+                    if (this.headerRules.isFormulaHeader(targetHeader)) {
+
+                        // 数式を入れる
+                        this.setCellFormula(cell, targetHeader);
+
+                    } else {
+
+                        // ラベルを入れる
+                        cell.setCellValue(targetHeader);
+
+                    }
+
+                } else /* 数式列か */
+                if (this.headerRules.isFormulaHeader(targetHeader)) {
+
+                    // データ行は空にする
+                    cell.setBlank();
+
+                } else {
+
+                    // ラベル列はソースからコピー
+                    final String  normalized = this.headerRules.normalizeLabel(targetHeader);
+                    final Integer sourceCol  = sourceByNormalized.get(normalized);
+
+                    if (sourceCol == null) {
+
+                        // 見つからない場合
+
+                        // 空白
+                        cell.setBlank();
+
+                    } else {
+
+                        // コピーする
+                        final Cell sourceCell = row.getCell(sourceCol);
+
+                        if (sourceCell == null) {
+
+                            // 無い場合
+
+                            // 空白
+                            cell.setBlank();
+
+                        } else {
+
+                            // 値をコピーする
+                            this.copyCellValue(sourceCell, cell);
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+            /* 余分な列を消す */
+            final short oldLast = row.getLastCellNum();
+
+            if (oldLast > targetWidth) {
+
+                for (int colIndex = targetWidth; colIndex < oldLast; colIndex++) {
+
+                    final Cell extra = row.getCell(colIndex);
+
+                    if (extra != null) {
+
+                        // セルがある場合
+
+                        // 消す
+                        row.removeCell(extra);
+                        result = true;
+
+                    }
+
+                }
 
             }
 
@@ -985,74 +1020,30 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
-     * 1 ファイル処理の戻り値
-     *
-     * @author KenichiroArai
+     * 数式をセルに設定する。
      *
      * @since 0.1.0
      *
-     * @version 0.1.0
+     * @param cell
+     *                    セル
+     * @param formulaText
+     *                    数式（= 無し可）
      */
-    private static final class AlignOutcome {
+    private void setCellFormula(final Cell cell, final String formulaText) {
 
-        /**
-         * 状態
-         *
-         * @since 0.1.0
-         */
-        private final String status;
+        String formula = formulaText.trim();
 
-        /**
-         * メッセージ
-         *
-         * @since 0.1.0
-         */
-        private final String message;
+        /* 先頭が = か */
+        if (formula.startsWith("=")) { //$NON-NLS-1$
 
-        /**
-         * コンストラクタ
-         *
-         * @since 0.1.0
-         *
-         * @param status
-         *                 状態
-         * @param message
-         *                 メッセージ
-         */
-        private AlignOutcome(final String status, final String message) {
+            // = がある場合
 
-            this.status = status;
-            this.message = message;
+            // 除去する
+            formula = formula.substring(1);
 
         }
 
-        /**
-         * メッセージを返す。
-         *
-         * @since 0.1.0
-         *
-         * @return メッセージ
-         */
-        private String message() {
-
-            final String result = this.message;
-            return result;
-
-        }
-
-        /**
-         * 状態を返す。
-         *
-         * @since 0.1.0
-         *
-         * @return 状態
-         */
-        private String status() {
-
-            final String result = this.status;
-            return result;
-
-        }
+        cell.setCellFormula(formula);
 
     }
 

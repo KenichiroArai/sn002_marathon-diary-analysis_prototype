@@ -23,13 +23,13 @@ public interface DiaryFormatAlignLogic {
      * @since 0.1.0
      *
      * @param rootDir
-     *                       ルートディレクトリ
+     *                      ルートディレクトリ
      * @param relativePaths
-     *                       相対パス
+     *                      相対パス
      * @param targetHeaders
-     *                       目標ヘッダ列
+     *                      目標ヘッダ列
      * @param dryRun
-     *                       適用せず計画だけか
+     *                      適用せず計画だけか
      *
      * @return 業務結果
      */

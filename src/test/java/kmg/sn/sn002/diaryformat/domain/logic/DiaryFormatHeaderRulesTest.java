@@ -28,6 +28,26 @@ public class DiaryFormatHeaderRulesTest {
     }
 
     /**
+     * isFormulaHeader のテスト - 正常系:数式と非数式
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testIsFormulaHeader_normalAndPlain() {
+
+        /* 準備 */
+        final DiaryFormatHeaderRules testTarget = new DiaryFormatHeaderRules();
+
+        /* 検証の実施 */
+        Assertions.assertTrue(testTarget.isFormulaHeader("SUM(D:D)"));
+        Assertions.assertTrue(testTarget.isFormulaHeader("count(a:a)"));
+        Assertions.assertTrue(testTarget.isFormulaHeader("COUNTA(B:B)"));
+        Assertions.assertFalse(testTarget.isFormulaHeader("番号"));
+        Assertions.assertFalse(testTarget.isFormulaHeader(null));
+
+    }
+
+    /**
      * isIgnoredMappingLabel のテスト - 正常系:削除ラベルと時刻様
      *
      * @since 0.1.0
@@ -62,26 +82,6 @@ public class DiaryFormatHeaderRulesTest {
         /* 検証の実施 */
         Assertions.assertTrue(testTarget.isIgnoredMappingLabel(null));
         Assertions.assertTrue(testTarget.isIgnoredMappingLabel("  "));
-
-    }
-
-    /**
-     * isFormulaHeader のテスト - 正常系:数式と非数式
-     *
-     * @since 0.1.0
-     */
-    @Test
-    public void testIsFormulaHeader_normalAndPlain() {
-
-        /* 準備 */
-        final DiaryFormatHeaderRules testTarget = new DiaryFormatHeaderRules();
-
-        /* 検証の実施 */
-        Assertions.assertTrue(testTarget.isFormulaHeader("SUM(D:D)"));
-        Assertions.assertTrue(testTarget.isFormulaHeader("count(a:a)"));
-        Assertions.assertTrue(testTarget.isFormulaHeader("COUNTA(B:B)"));
-        Assertions.assertFalse(testTarget.isFormulaHeader("番号"));
-        Assertions.assertFalse(testTarget.isFormulaHeader(null));
 
     }
 

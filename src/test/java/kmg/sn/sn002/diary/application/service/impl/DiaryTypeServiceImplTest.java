@@ -42,6 +42,34 @@ public class DiaryTypeServiceImplTest {
     }
 
     /**
+     * clearCache のテスト - 正常系
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testClearCache_normal() {
+
+        /* 準備 */
+        final Path                 root       = Path.of("D:/diary");
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
+        final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 0, List.of(), List.of(),
+            null);
+        Mockito.when(logic.survey(root)).thenReturn(survey);
+
+        final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
+        testTarget.getTypes();
+
+        /* テスト対象の実行 */
+        testTarget.clearCache();
+        testTarget.getTypes();
+
+        /* 検証の実施 */
+        Mockito.verify(logic, Mockito.times(2)).survey(root);
+
+    }
+
+    /**
      * getTypes のテスト - 正常系:集計結果の変換
      *
      * @since 0.1.0
@@ -113,30 +141,6 @@ public class DiaryTypeServiceImplTest {
     }
 
     /**
-     * getTypes のテスト - 正常系:未設定
-     *
-     * @since 0.1.0
-     */
-    @Test
-    public void testGetTypes_normalUnsetRoot() {
-
-        /* 準備 */
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel("");
-        final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
-        final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
-
-        /* テスト対象の実行 */
-        final DiaryTypesResponse testResult = testTarget.getTypes();
-
-        /* 検証の実施 */
-        Assertions.assertEquals(1, testResult.getErrorCount());
-        Assertions.assertEquals(0, testResult.getTypeCount());
-        Assertions.assertNull(testResult.getBaseline());
-        Mockito.verifyNoInteractions(logic);
-
-    }
-
-    /**
      * getTypes のテスト - 正常系:refresh で再走査
      *
      * @since 0.1.0
@@ -165,30 +169,26 @@ public class DiaryTypeServiceImplTest {
     }
 
     /**
-     * clearCache のテスト - 正常系
+     * getTypes のテスト - 正常系:未設定
      *
      * @since 0.1.0
      */
     @Test
-    public void testClearCache_normal() {
+    public void testGetTypes_normalUnsetRoot() {
 
         /* 準備 */
-        final Path                 root       = Path.of("D:/diary");
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel("");
         final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
-        final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 0, List.of(), List.of(),
-            null);
-        Mockito.when(logic.survey(root)).thenReturn(survey);
-
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
-        testTarget.getTypes();
 
         /* テスト対象の実行 */
-        testTarget.clearCache();
-        testTarget.getTypes();
+        final DiaryTypesResponse testResult = testTarget.getTypes();
 
         /* 検証の実施 */
-        Mockito.verify(logic, Mockito.times(2)).survey(root);
+        Assertions.assertEquals(1, testResult.getErrorCount());
+        Assertions.assertEquals(0, testResult.getTypeCount());
+        Assertions.assertNull(testResult.getBaseline());
+        Mockito.verifyNoInteractions(logic);
 
     }
 

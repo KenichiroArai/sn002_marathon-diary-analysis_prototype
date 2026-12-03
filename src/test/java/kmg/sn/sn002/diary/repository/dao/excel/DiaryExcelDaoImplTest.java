@@ -39,6 +39,46 @@ public class DiaryExcelDaoImplTest {
     }
 
     /**
+     * list / read のテスト - 正常系
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testListAndRead_normal(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path yearDir = tempDir.resolve("2006年");
+        Files.createDirectories(yearDir);
+        final Path excel = yearDir.resolve("マラソン日記_2006年07月.xlsx");
+        this.writeSampleWorkbook(excel, "7月", "1日", "番号", "初め", "終わり", "内容");
+        this.writeSampleWorkbook(yearDir.resolve("other.xlsx"), "7月", "1");
+        Files.writeString(tempDir.resolve("管理.xlsx"), "skip");
+        Files.writeString(yearDir.resolve("note.txt"), "skip");
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final List<Path>        files = testTarget.listExcelFiles(tempDir);
+        final DiaryExcelFileDto dto   = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, files.size(), "対象ファイル数");
+        Assertions.assertEquals("xlsx", dto.getExtension());
+        Assertions.assertEquals("2006年/マラソン日記_2006年07月.xlsx", dto.getRelativePath());
+        Assertions.assertEquals(List.of("7月", "1日"), dto.getSheetNames());
+        Assertions.assertEquals(List.of("番号", "初め", "終わり", "内容", "1.5"), dto.getRawHeaders());
+        Assertions.assertEquals(excel, dto.getAbsolutePath());
+        Assertions.assertEquals(List.of("番号", "初め", "終わり", "内容", "1.5"), dto.toModel().getRawHeaders());
+
+    }
+
+    /**
      * read のテスト - 正常系:数式セルは数式文字列をヘッダにする
      *
      * @since 0.1.0
@@ -81,46 +121,6 @@ public class DiaryExcelDaoImplTest {
 
         /* 検証の実施 */
         Assertions.assertEquals(List.of("合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)"), dto.getRawHeaders());
-
-    }
-
-    /**
-     * list / read のテスト - 正常系
-     *
-     * @since 0.1.0
-     *
-     * @param tempDir
-     *                一時ディレクトリ
-     *
-     * @throws Exception
-     *                   失敗
-     */
-    @Test
-    public void testListAndRead_normal(@TempDir final Path tempDir) throws Exception {
-
-        /* 準備 */
-        final Path yearDir = tempDir.resolve("2006年");
-        Files.createDirectories(yearDir);
-        final Path excel = yearDir.resolve("マラソン日記_2006年07月.xlsx");
-        this.writeSampleWorkbook(excel, "7月", "1日", "番号", "初め", "終わり", "内容");
-        this.writeSampleWorkbook(yearDir.resolve("other.xlsx"), "7月", "1");
-        Files.writeString(tempDir.resolve("管理.xlsx"), "skip");
-        Files.writeString(yearDir.resolve("note.txt"), "skip");
-
-        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
-
-        /* テスト対象の実行 */
-        final List<Path>        files = testTarget.listExcelFiles(tempDir);
-        final DiaryExcelFileDto dto   = testTarget.readExcelFile(tempDir, excel);
-
-        /* 検証の実施 */
-        Assertions.assertEquals(1, files.size(), "対象ファイル数");
-        Assertions.assertEquals("xlsx", dto.getExtension());
-        Assertions.assertEquals("2006年/マラソン日記_2006年07月.xlsx", dto.getRelativePath());
-        Assertions.assertEquals(List.of("7月", "1日"), dto.getSheetNames());
-        Assertions.assertEquals(List.of("番号", "初め", "終わり", "内容", "1.5"), dto.getRawHeaders());
-        Assertions.assertEquals(excel, dto.getAbsolutePath());
-        Assertions.assertEquals(List.of("番号", "初め", "終わり", "内容", "1.5"), dto.toModel().getRawHeaders());
 
     }
 

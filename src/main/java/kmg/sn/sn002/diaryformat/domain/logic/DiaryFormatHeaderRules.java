@@ -87,6 +87,39 @@ public class DiaryFormatHeaderRules {
     }
 
     /**
+     * 数式ヘッダか判定する。
+     *
+     * @since 0.1.0
+     *
+     * @param label
+     *              ラベル
+     *
+     * @return 数式ヘッダなら true
+     */
+    public boolean isFormulaHeader(final String label) {
+
+        final boolean result;
+
+        /* 空か */
+        if (KmgString.isBlank(label)) {
+
+            // 空の場合
+
+            // 数式ではない
+            result = false;
+            return result;
+
+        }
+
+        final String  trimmed = label.trim();
+        final String  upper   = trimmed.toUpperCase(Locale.ROOT);
+        final boolean matches = DiaryFormatHeaderRules.FORMULA_HEADER.matcher(upper).matches();
+        result = matches;
+        return result;
+
+    }
+
+    /**
      * マッピング時に無視するヘッダか判定する。
      *
      * @since 0.1.0
@@ -114,10 +147,10 @@ public class DiaryFormatHeaderRules {
         final String trimmed = label.trim();
 
         /* 固定の削除ラベルか */
-        final boolean point  = KmgString.equals(trimmed, DiaryFormatHeaderRules.LABEL_POINT);
-        final boolean sumI   = KmgString.equalsIgnoreCase(trimmed, DiaryFormatHeaderRules.LABEL_SUM_I);
-        final boolean sumJ   = KmgString.equalsIgnoreCase(trimmed, DiaryFormatHeaderRules.LABEL_SUM_J);
-        final boolean time   = DiaryFormatHeaderRules.TIME_LIKE_LABEL.matcher(trimmed).matches();
+        final boolean point = KmgString.equals(trimmed, DiaryFormatHeaderRules.LABEL_POINT);
+        final boolean sumI  = KmgString.equalsIgnoreCase(trimmed, DiaryFormatHeaderRules.LABEL_SUM_I);
+        final boolean sumJ  = KmgString.equalsIgnoreCase(trimmed, DiaryFormatHeaderRules.LABEL_SUM_J);
+        final boolean time  = DiaryFormatHeaderRules.TIME_LIKE_LABEL.matcher(trimmed).matches();
 
         if (point || sumI || sumJ || time) {
 
@@ -135,39 +168,6 @@ public class DiaryFormatHeaderRules {
 
         }
 
-        return result;
-
-    }
-
-    /**
-     * 数式ヘッダか判定する。
-     *
-     * @since 0.1.0
-     *
-     * @param label
-     *              ラベル
-     *
-     * @return 数式ヘッダなら true
-     */
-    public boolean isFormulaHeader(final String label) {
-
-        final boolean result;
-
-        /* 空か */
-        if (KmgString.isBlank(label)) {
-
-            // 空の場合
-
-            // 数式ではない
-            result = false;
-            return result;
-
-        }
-
-        final String        trimmed = label.trim();
-        final String        upper   = trimmed.toUpperCase(Locale.ROOT);
-        final boolean       matches = DiaryFormatHeaderRules.FORMULA_HEADER.matcher(upper).matches();
-        result = matches;
         return result;
 
     }
@@ -290,20 +290,8 @@ public class DiaryFormatHeaderRules {
         /* 数字だけか */
         final boolean numberOnly = DiaryFormatHeaderRules.SHEET_NUMBER_ONLY.matcher(trimmed).matches();
 
-        if (numberOnly) {
-
-            // そのまま（リネーム不要）
-            result = null;
-
-        } else {
-
-            // それ以外
-
-            // リネームしない
-            result = null;
-
-        }
-
+        // そのまま（リネーム不要）
+        result = null;
         return result;
 
     }

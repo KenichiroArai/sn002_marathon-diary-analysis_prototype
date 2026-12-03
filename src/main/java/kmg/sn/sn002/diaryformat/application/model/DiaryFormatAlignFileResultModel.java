@@ -38,11 +38,11 @@ public class DiaryFormatAlignFileResultModel {
      * @since 0.1.0
      *
      * @param path
-     *                 相対パス
+     *                相対パス
      * @param status
-     *                 状態
+     *                状態
      * @param message
-     *                 メッセージ
+     *                メッセージ
      */
     public DiaryFormatAlignFileResultModel(final String path, final String status, final String message) {
 

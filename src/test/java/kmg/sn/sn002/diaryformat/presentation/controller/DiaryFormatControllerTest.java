@@ -75,8 +75,8 @@ public class DiaryFormatControllerTest {
 
         /* 準備 */
         final DiaryFormatAlignFileResultDto fileResult = new DiaryFormatAlignFileResultDto("a.xlsx", "planned", "ok");
-        final DiaryFormatAlignResponse      response   = new DiaryFormatAlignResponse(true, null, List.of(fileResult), 1,
-            0, 0, 0);
+        final DiaryFormatAlignResponse      response   = new DiaryFormatAlignResponse(true, null, List.of(fileResult),
+            1, 0, 0, 0);
         Mockito.when(this.diaryFormatService.align(ArgumentMatchers.any())).thenReturn(response);
 
         final String body = """
@@ -84,10 +84,8 @@ public class DiaryFormatControllerTest {
             """;
 
         /* テスト対象の実行 */
-        final MvcResult testResult = this.mockMvc
-            .perform(MockMvcRequestBuilders.post("/api/diary/format/align").contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-            .andReturn();
+        final MvcResult testResult = this.mockMvc.perform(MockMvcRequestBuilders.post("/api/diary/format/align")
+            .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
 
         /* 検証の準備 */
         final int    actualStatus  = testResult.getResponse().getStatus();

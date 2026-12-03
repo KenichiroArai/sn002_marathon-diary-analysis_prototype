@@ -37,6 +37,29 @@ public class DiaryFormatAlignLogicImplTest {
     }
 
     /**
+     * align のテスト - 正常系:空パス
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testAlign_normalEmptyPaths() {
+
+        /* 準備 */
+        final DiaryFormatExcelDao       dao        = Mockito.mock(DiaryFormatExcelDao.class);
+        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(Path.of("D:/diary"), List.of(), List.of("番号"), false);
+
+        /* 検証の実施 */
+        Assertions.assertFalse(testResult.isDryRun());
+        Assertions.assertEquals(0, testResult.getFileResults().size());
+        Mockito.verifyNoInteractions(dao);
+
+    }
+
+    /**
      * align のテスト - 正常系:成功と失敗を集計
      *
      * @since 0.1.0
@@ -59,8 +82,8 @@ public class DiaryFormatAlignLogicImplTest {
         final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignResultModel testResult = testTarget.align(root,
-            List.of("a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"), List.of("番号"), true);
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(root, List.of("a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"), List.of("番号"), true);
 
         /* 検証の実施 */
         Assertions.assertTrue(testResult.isDryRun());
@@ -70,29 +93,6 @@ public class DiaryFormatAlignLogicImplTest {
         Assertions.assertEquals(1, testResult.getSkippedCount());
         Assertions.assertEquals(1, testResult.getSuccessCount());
         Assertions.assertEquals(4, testResult.getFileResults().size());
-
-    }
-
-    /**
-     * align のテスト - 正常系:空パス
-     *
-     * @since 0.1.0
-     */
-    @Test
-    public void testAlign_normalEmptyPaths() {
-
-        /* 準備 */
-        final DiaryFormatExcelDao       dao        = Mockito.mock(DiaryFormatExcelDao.class);
-        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
-
-        /* テスト対象の実行 */
-        final DiaryFormatAlignResultModel testResult = testTarget.align(Path.of("D:/diary"), List.of(), List.of("番号"),
-            false);
-
-        /* 検証の実施 */
-        Assertions.assertFalse(testResult.isDryRun());
-        Assertions.assertEquals(0, testResult.getFileResults().size());
-        Mockito.verifyNoInteractions(dao);
 
     }
 

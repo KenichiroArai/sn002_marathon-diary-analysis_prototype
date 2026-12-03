@@ -81,13 +81,13 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
      * @since 0.1.0
      *
      * @param rootDir
-     *                       ルートディレクトリ
+     *                      ルートディレクトリ
      * @param relativePaths
-     *                       相対パス
+     *                      相対パス
      * @param targetHeaders
-     *                       目標ヘッダ列
+     *                      目標ヘッダ列
      * @param dryRun
-     *                       適用せず計画だけか
+     *                      適用せず計画だけか
      *
      * @return 業務結果
      */
@@ -95,16 +95,16 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
     public DiaryFormatAlignResultModel align(final Path rootDir, final List<String> relativePaths,
         final List<String> targetHeaders, final boolean dryRun) {
 
-        final DiaryFormatAlignResultModel result;
+        final DiaryFormatAlignResultModel           result;
         final List<DiaryFormatAlignFileResultModel> fileResults = new ArrayList<>();
 
         /* 対象パスを処理する */
         for (final String relativePath : relativePaths) {
 
-            final Path absolutePath = rootDir.resolve(relativePath);
-            final DiaryFormatAlignFileResultDto     dto        = this.excelDao.alignFile(absolutePath, relativePath,
+            final Path                            absolutePath = rootDir.resolve(relativePath);
+            final DiaryFormatAlignFileResultDto   dto          = this.excelDao.alignFile(absolutePath, relativePath,
                 targetHeaders, dryRun);
-            final DiaryFormatAlignFileResultModel fileResult = new DiaryFormatAlignFileResultModel(dto.getPath(),
+            final DiaryFormatAlignFileResultModel fileResult   = new DiaryFormatAlignFileResultModel(dto.getPath(),
                 dto.getStatus(), dto.getMessage());
             fileResults.add(fileResult);
 
@@ -148,9 +148,9 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
      * @since 0.1.0
      *
      * @param fileResults
-     *                     結果一覧
+     *                    結果一覧
      * @param status
-     *                     状態
+     *                    状態
      *
      * @return 件数
      */

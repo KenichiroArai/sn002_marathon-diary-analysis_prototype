@@ -70,19 +70,19 @@ public class DiaryFormatAlignResponse {
      * @since 0.1.0
      *
      * @param dryRun
-     *                      dry-run か
+     *                     dry-run か
      * @param backupPath
-     *                      バックアップ先
+     *                     バックアップ先
      * @param results
-     *                      ファイル別結果
+     *                     ファイル別結果
      * @param plannedCount
-     *                      計画件数
+     *                     計画件数
      * @param successCount
-     *                      成功件数
+     *                     成功件数
      * @param skippedCount
-     *                      スキップ件数
+     *                     スキップ件数
      * @param failedCount
-     *                      失敗件数
+     *                     失敗件数
      */
     public DiaryFormatAlignResponse(final boolean dryRun, final String backupPath,
         final List<DiaryFormatAlignFileResultDto> results, final int plannedCount, final int successCount,
@@ -108,20 +108,6 @@ public class DiaryFormatAlignResponse {
     public String getBackupPath() {
 
         final String result = this.backupPath;
-        return result;
-
-    }
-
-    /**
-     * dry-run かを返す。
-     *
-     * @since 0.1.0
-     *
-     * @return dry-run か
-     */
-    public boolean isDryRun() {
-
-        final boolean result = this.dryRun;
         return result;
 
     }
@@ -192,6 +178,20 @@ public class DiaryFormatAlignResponse {
     public int getSuccessCount() {
 
         final int result = this.successCount;
+        return result;
+
+    }
+
+    /**
+     * dry-run かを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return dry-run か
+     */
+    public boolean isDryRun() {
+
+        final boolean result = this.dryRun;
         return result;
 
     }

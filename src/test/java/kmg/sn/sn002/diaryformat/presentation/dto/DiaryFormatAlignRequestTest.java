@@ -30,6 +30,28 @@ public class DiaryFormatAlignRequestTest {
     }
 
     /**
+     * コンストラクタのテスト - 正常系:防御的コピー
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testConstructor_normalDefensiveCopy() {
+
+        /* 準備 */
+        final List<String>            paths      = new java.util.ArrayList<>(List.of("a.xlsx"));
+        final List<String>            typeIds    = new java.util.ArrayList<>(List.of("T0"));
+        final DiaryFormatAlignRequest testTarget = new DiaryFormatAlignRequest(false, false, paths, typeIds);
+
+        paths.add("b.xlsx");
+        typeIds.add("T1");
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of("a.xlsx"), testTarget.getPaths());
+        Assertions.assertEquals(List.of("T0"), testTarget.getTypeIds());
+
+    }
+
+    /**
      * コンストラクタのテスト - 準正常系:null リスト
      *
      * @since 0.1.0
@@ -45,28 +67,6 @@ public class DiaryFormatAlignRequestTest {
         Assertions.assertTrue(testTarget.isBackup());
         Assertions.assertTrue(testTarget.getPaths().isEmpty());
         Assertions.assertTrue(testTarget.getTypeIds().isEmpty());
-
-    }
-
-    /**
-     * コンストラクタのテスト - 正常系:防御的コピー
-     *
-     * @since 0.1.0
-     */
-    @Test
-    public void testConstructor_normalDefensiveCopy() {
-
-        /* 準備 */
-        final List<String> paths   = new java.util.ArrayList<>(List.of("a.xlsx"));
-        final List<String> typeIds = new java.util.ArrayList<>(List.of("T0"));
-        final DiaryFormatAlignRequest testTarget = new DiaryFormatAlignRequest(false, false, paths, typeIds);
-
-        paths.add("b.xlsx");
-        typeIds.add("T1");
-
-        /* 検証の実施 */
-        Assertions.assertEquals(List.of("a.xlsx"), testTarget.getPaths());
-        Assertions.assertEquals(List.of("T0"), testTarget.getTypeIds());
 
     }
 

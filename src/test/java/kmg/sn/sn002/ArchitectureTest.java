@@ -236,15 +236,14 @@ public class ArchitectureTest {
             .layer("EntryPoint").definedBy(ArchitectureTest.ROOT_PACKAGE).layer("Presentation")
             .definedBy("..sample.presentation..", "..diary.presentation..", "..diaryformat.presentation..")
             .layer("Application")
-            .definedBy("..sample.application..", "..diary.application..", "..diaryformat.application..")
-            .layer("Domain")
+            .definedBy("..sample.application..", "..diary.application..", "..diaryformat.application..").layer("Domain")
             .definedBy("..sample.domain..", "..diary.domain..", "..diaryformat.domain..").layer("Repository")
             .definedBy("..sample.repository..", "..diary.repository..", "..diaryformat.repository..")
-            .optionalLayer("Infrastructure")
-            .definedBy("kmg.sn.sn002.infrastructure..").whereLayer("EntryPoint").mayNotBeAccessedByAnyLayer()
-            .whereLayer("Presentation").mayOnlyBeAccessedByLayers("Application").whereLayer("Application")
-            .mayOnlyBeAccessedByLayers("Domain").whereLayer("Domain").mayOnlyBeAccessedByLayers("Repository")
-            .whereLayer("Repository").mayNotBeAccessedByAnyLayer().whereLayer("Infrastructure").mayNotAccessAnyLayer();
+            .optionalLayer("Infrastructure").definedBy("kmg.sn.sn002.infrastructure..").whereLayer("EntryPoint")
+            .mayNotBeAccessedByAnyLayer().whereLayer("Presentation").mayOnlyBeAccessedByLayers("Application")
+            .whereLayer("Application").mayOnlyBeAccessedByLayers("Domain").whereLayer("Domain")
+            .mayOnlyBeAccessedByLayers("Repository").whereLayer("Repository").mayNotBeAccessedByAnyLayer()
+            .whereLayer("Infrastructure").mayNotAccessAnyLayer();
 
         /* テスト対象の実行 */
         testRule.check(ArchitectureTest.classes);

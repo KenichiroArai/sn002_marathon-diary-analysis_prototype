@@ -53,8 +53,7 @@ public class DiaryTypeController {
      * @return レスポンス
      */
     @GetMapping("/types")
-    public DiaryTypesResponse getTypes(
-        @RequestParam(name = "refresh", defaultValue = "false") final boolean refresh) {
+    public DiaryTypesResponse getTypes(@RequestParam(name = "refresh", defaultValue = "false") final boolean refresh) {
 
         final DiaryTypesResponse result = this.diaryTypeService.getTypes(refresh);
         return result;

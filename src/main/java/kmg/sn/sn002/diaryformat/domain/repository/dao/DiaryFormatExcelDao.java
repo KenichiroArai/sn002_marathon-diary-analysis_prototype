@@ -18,6 +18,25 @@ import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
 public interface DiaryFormatExcelDao {
 
     /**
+     * 1 ファイルの日シートを目標ヘッダへ揃える。
+     *
+     * @since 0.1.0
+     *
+     * @param absolutePath
+     *                      ファイルの絶対パス
+     * @param relativePath
+     *                      ルートからの相対パス
+     * @param targetHeaders
+     *                      目標ヘッダ列
+     * @param dryRun
+     *                      適用せず計画だけか
+     *
+     * @return 1 ファイルの結果
+     */
+    DiaryFormatAlignFileResultDto alignFile(Path absolutePath, String relativePath, List<String> targetHeaders,
+        boolean dryRun);
+
+    /**
      * ルートディレクトリを兄弟フォルダへコピーする。
      *
      * @since 0.1.0
@@ -31,24 +50,5 @@ public interface DiaryFormatExcelDao {
      *                     コピーに失敗したとき
      */
     Path backupRoot(Path rootDir) throws IOException;
-
-    /**
-     * 1 ファイルの日シートを目標ヘッダへ揃える。
-     *
-     * @since 0.1.0
-     *
-     * @param absolutePath
-     *                        ファイルの絶対パス
-     * @param relativePath
-     *                        ルートからの相対パス
-     * @param targetHeaders
-     *                        目標ヘッダ列
-     * @param dryRun
-     *                        適用せず計画だけか
-     *
-     * @return 1 ファイルの結果
-     */
-    DiaryFormatAlignFileResultDto alignFile(Path absolutePath, String relativePath, List<String> targetHeaders,
-        boolean dryRun);
 
 }
