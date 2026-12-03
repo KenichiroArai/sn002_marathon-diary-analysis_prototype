@@ -1,14 +1,16 @@
 "use client";
 
 import { useDiaryTypes } from "../../hooks/useDiaryTypes";
+import { buildHeaderGuidance, buildNamingGuidance } from "../../lib/buildDiffGuidance";
+import { buildDiffTypesCsv } from "../../lib/buildDiffTypesCsv";
 import {
   compareToBaseline,
   isExtraHeader,
   sortTypesForDisplay,
 } from "../../lib/compareToBaseline";
+import { downloadTextFile } from "../../lib/downloadTextFile";
 import { formatExtensions } from "../../lib/formatExtensions";
 import { formatYearRange } from "../../lib/formatYearRange";
-import type { DiaryTypeItem } from "../../model/diaryTypes";
 
 import styles from "./DiaryTypeSurvey.module.css";
 
@@ -62,6 +64,29 @@ export function DiaryTypeSurvey() {
   const diffFileCount = diffTypes.reduce((sum, type) => sum + type.fileCount, 0);
   const baselineYearLabel =
     baseline === null || baseline.year === null ? "-" : String(baseline.year);
+  const canDownloadDiffCsv = diffTypes.length > 0;
+
+  /**
+   * 差があるタイプ一覧を CSV でダウンロードする。
+   */
+  const handleDownloadDiffCsv = () => {
+    /* 差分が無いか */
+    if (!canDownloadDiffCsv) {
+      // 無い場合
+
+      // 何もしない
+      return;
+    }
+
+    const csv = buildDiffTypesCsv({
+      diffTypes,
+      baselineType,
+      baselineTypeId,
+    });
+
+    // CSV を保存する
+    downloadTextFile("差があるタイプ一覧.csv", csv, "text/csv;charset=utf-8");
+  };
 
   return (
     <section>
@@ -164,10 +189,20 @@ export function DiaryTypeSurvey() {
       ) : null}
 
       <section className={styles.block}>
-        <h2 className={styles.heading}>
-          差があるタイプ一覧（{String(diffTypeCount)} タイプ / {String(diffFileCount)}{" "}
-          ファイル）
-        </h2>
+        <div className={styles.headingRow}>
+          <h2 className={styles.heading}>
+            差があるタイプ一覧（{String(diffTypeCount)} タイプ / {String(diffFileCount)}{" "}
+            ファイル）
+          </h2>
+          <button
+            type="button"
+            className={styles.downloadButton}
+            onClick={handleDownloadDiffCsv}
+            disabled={!canDownloadDiffCsv}
+          >
+            CSVダウンロード
+          </button>
+        </div>
         {diffTypes.length === 0 ? (
           <p className={styles.status}>差があるタイプはありません。すべて最新タイプと一致しています。</p>
         ) : (
@@ -269,98 +304,4 @@ export function DiaryTypeSurvey() {
       ) : null}
     </section>
   );
-}
-
-/**
- * 日シート名の補助文言を作る。
- */
-function buildNamingGuidance(
-  type: DiaryTypeItem,
-  baselineType: DiaryTypeItem | null,
-  namingSame: boolean,
-): string {
-  let result: string;
-
-  /* 基準が無いか */
-  if (baselineType === null) {
-    // 無い場合
-
-    // 空
-    result = "";
-  } else if (namingSame) {
-    // 一致の場合
-
-    // 現状維持
-    result = "現状維持";
-  } else {
-    // 差がある場合
-
-    // 変更先を示す
-    result = `${type.daySheetNaming} → ${baselineType.daySheetNaming}（変更が必要）`;
-  }
-
-  return result;
-}
-
-/**
- * ヘッダ差分の補助文言一覧を作る。
- */
-function buildHeaderGuidance(comparison: ReturnType<typeof compareToBaseline>): string[] {
-  let result: string[];
-
-  /* 基準そのものか */
-  if (comparison.isBaseline) {
-    // 基準の場合
-
-    // 現状維持だけ
-    result = ["現状維持（直し不要）"];
-    return result;
-  }
-
-  const lines: string[] = [];
-
-  /* ヘッダが完全一致か */
-  if (comparison.headersSame) {
-    // 一致の場合
-
-    // 現状維持
-    lines.push("ヘッダ: 現状維持");
-  } else {
-    // 差がある場合
-
-    /* 追加が必要か */
-    if (comparison.headersMissing.length > 0) {
-      // ある場合
-
-      // 列挙する
-      lines.push(`追加が必要: ${comparison.headersMissing.join(", ")}`);
-    }
-
-    /* 削除が必要か */
-    if (comparison.headersExtra.length > 0) {
-      // ある場合
-
-      // 列挙する
-      lines.push(`削除が必要: ${comparison.headersExtra.join(", ")}`);
-    }
-
-    /* 並び替えが必要か */
-    if (comparison.headersOrderDiffers) {
-      // ある場合
-
-      // 注意を出す
-      lines.push("並び替えが必要（列の順序を最新タイプに合わせる）");
-    }
-  }
-
-  /* 命名もヘッダも差が無いか */
-  if (lines.length === 0 && comparison.namingSame) {
-    // 差が無い場合
-
-    // フォールバック
-    lines.push("差分の詳細は各列を確認");
-  }
-
-  result = lines;
-  return result;
 }

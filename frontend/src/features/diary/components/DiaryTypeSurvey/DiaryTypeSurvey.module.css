@@ -17,6 +17,38 @@
   font-weight: 600;
 }
 
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.headingRow .heading {
+  margin: 0;
+}
+
+.downloadButton {
+  flex-shrink: 0;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #888;
+  background: #fff;
+  color: #222;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.downloadButton:hover:not(:disabled) {
+  background: #f3f3f3;
+}
+
+.downloadButton:disabled {
+  color: #999;
+  border-color: #ccc;
+  cursor: not-allowed;
+}
+
 .block {
   margin-top: 1.75rem;
 }
