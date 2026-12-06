@@ -15,6 +15,8 @@ import java.util.Map;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -26,6 +28,7 @@ import org.mockito.Mockito;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diaryformat.domain.logic.DiaryFormatHeaderRules;
+import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatCanonicalStylesDto;
 import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatCellSnapshotDto;
 
 /**
@@ -127,6 +130,135 @@ public class DiaryFormatExcelDaoImplTest {
     }
 
     /**
+     * alignFile のテスト - 正常系:書式・時刻形式・AutoFilter を適用する
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testAlignFile_normalAppliesCanonicalStyles() throws Exception {
+
+        /* 準備 */
+        final List<String> headers = List.of("番号", "開始", "終了", "時間", "チケット番号", "カテゴリ", "連番", "内容", "チケット状態", "プロジェクト",
+            "合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)");
+        final Path         file    = this.tempDir.resolve("styles.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            final XSSFRow   row0  = sheet.createRow(0);
+
+            for (int i = 0; i < headers.size(); i++) {
+
+                row0.createCell(i).setCellValue(headers.get(i));
+
+            }
+
+            final XSSFRow row1 = sheet.createRow(1);
+            row1.createCell(0).setCellValue(1);
+            row1.createCell(1).setCellValue(0.3d);
+            row1.createCell(2).setCellValue(0.4d);
+            row1.createCell(5).setCellValue("日常");
+            row1.createCell(7).setCellValue("内容A");
+
+            try (FileOutputStream out = new FileOutputStream(file.toFile())) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "styles.xlsx", headers, List.of(), false);
+
+        /* 検証の実施 */
+        Assertions.assertEquals("success", testResult.getStatus());
+        Assertions.assertTrue(testResult.getMessage().contains("書式を適用"));
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
+
+            final XSSFSheet sheet     = workbook.getSheet("1");
+            final XSSFRow   headerRow = sheet.getRow(0);
+            final XSSFRow   dataRow   = sheet.getRow(1);
+            Assertions.assertEquals(org.apache.poi.ss.usermodel.IndexedColors.YELLOW.getIndex(),
+                headerRow.getCell(0).getCellStyle().getFillForegroundColor());
+            Assertions.assertEquals(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND,
+                headerRow.getCell(0).getCellStyle().getFillPattern());
+            Assertions.assertEquals(org.apache.poi.ss.usermodel.BorderStyle.THIN,
+                dataRow.getCell(0).getCellStyle().getBorderTop());
+            Assertions.assertEquals(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER,
+                dataRow.getCell(0).getCellStyle().getAlignment());
+            Assertions.assertEquals("h:mm", dataRow.getCell(3).getCellStyle().getDataFormatString());
+            Assertions.assertNotNull(sheet.getCTWorksheet().getAutoFilter());
+            Assertions.assertEquals("A1:J2", sheet.getCTWorksheet().getAutoFilter().getRef());
+
+        }
+
+    }
+
+    /**
+     * alignFile のテスト - 正常系:列幅を基準値へ揃える
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testAlignFile_normalAppliesColumnWidths() throws Exception {
+
+        /* 準備 */
+        final List<String>  headers = List.of("番号", "内容");
+        final List<Integer> widths  = List.of(2000, 8000);
+        final Path          file    = this.tempDir.resolve("widths.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            final XSSFRow   row0  = sheet.createRow(0);
+            row0.createCell(0).setCellValue("番号");
+            row0.createCell(1).setCellValue("内容");
+            sheet.setColumnWidth(0, 1000);
+            sheet.setColumnWidth(1, 1000);
+
+            try (FileOutputStream out = new FileOutputStream(file.toFile())) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignFileResultDto testResult = testTarget.alignFile(file, "widths.xlsx", headers, widths,
+            false);
+        final DiaryFormatAlignFileResultDto second     = testTarget.alignFile(file, "widths.xlsx", headers, widths,
+            false);
+
+        /* 検証の実施 */
+        Assertions.assertEquals("success", testResult.getStatus());
+        Assertions.assertTrue(testResult.getMessage().contains("列幅を適用"));
+        Assertions.assertEquals("skipped", second.getStatus());
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
+
+            final XSSFSheet sheet = workbook.getSheet("1");
+            Assertions.assertEquals(2000, sheet.getColumnWidth(0));
+            Assertions.assertEquals(8000, sheet.getColumnWidth(1));
+
+        }
+
+    }
+
+    /**
      * alignFile のテスト - 正常系:ソースセル無しは空白
      *
      * @since 0.1.0
@@ -160,7 +292,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "blank-src.xlsx", List.of("番号", "開始", "終了"), false);
+            = testTarget.alignFile(file, "blank-src.xlsx", List.of("番号", "開始", "終了"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -225,7 +357,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "content-move.xlsx", targetHeaders, false);
+            = testTarget.alignFile(file, "content-move.xlsx", targetHeaders, List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -294,7 +426,7 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        testTarget.alignFile(file, "copy.xlsx", List.of("番号", "内容"), false);
+        testTarget.alignFile(file, "copy.xlsx", List.of("番号", "内容"), List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -341,7 +473,8 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult = testTarget.alignFile(file, "error.xlsx", List.of("内容"), false);
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "error.xlsx", List.of("内容"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -379,7 +512,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "data-only.xlsx", List.of("番号"), false);
+            = testTarget.alignFile(file, "data-only.xlsx", List.of("番号"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -417,9 +550,9 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        testTarget.alignFile(file, "day-named.xlsx", List.of("番号", "開始"), false);
+        testTarget.alignFile(file, "day-named.xlsx", List.of("番号", "開始"), List.of(), false);
         final DiaryFormatAlignFileResultDto second
-            = testTarget.alignFile(file, "day-named.xlsx", List.of("番号", "開始"), true);
+            = testTarget.alignFile(file, "day-named.xlsx", List.of("番号", "開始"), List.of(), true);
 
         /* 検証の実施 */
         Assertions.assertEquals("skipped", second.getStatus());
@@ -466,7 +599,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "day-1.xlsx", List.of("番号", "開始"), false);
+            = testTarget.alignFile(file, "day-1.xlsx", List.of("番号", "開始"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -494,9 +627,10 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto dryRunResult = testTarget.alignFile(file, "test.xlsx", targetHeaders, true);
+        final DiaryFormatAlignFileResultDto dryRunResult = testTarget.alignFile(file, "test.xlsx", targetHeaders,
+            List.of(), true);
         final DiaryFormatAlignFileResultDto applyResult  = testTarget.alignFile(file, "test.xlsx", targetHeaders,
-            false);
+            List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -569,7 +703,8 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult = testTarget.alignFile(file, "types.xlsx", headers, false);
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "types.xlsx", headers, List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -623,9 +758,9 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto mismatch = testTarget.alignFile(file, "formula-branches.xlsx",
-            List.of("COUNT(A:A)"), false);
+            List.of("COUNT(A:A)"), List.of(), false);
         final DiaryFormatAlignFileResultDto matched  = testTarget.alignFile(file, "formula-branches.xlsx",
-            List.of("COUNT(A:A)"), true);
+            List.of("COUNT(A:A)"), List.of(), true);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", mismatch.getStatus());
@@ -665,7 +800,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "formula.xlsx", List.of("SUM(D:D)"), false);
+            = testTarget.alignFile(file, "formula.xlsx", List.of("SUM(D:D)"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -707,7 +842,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "map.xlsx", List.of("番号", "開始"), false);
+            = testTarget.alignFile(file, "map.xlsx", List.of("番号", "開始"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -751,7 +886,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "gap-header.xlsx", List.of("番号", "開始"), false);
+            = testTarget.alignFile(file, "gap-header.xlsx", List.of("番号", "開始"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -807,7 +942,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "keep-duration.xlsx", headers, false);
+            = testTarget.alignFile(file, "keep-duration.xlsx", headers, List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -858,7 +993,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "noheader.xlsx", List.of("番号"), false);
+            = testTarget.alignFile(file, "noheader.xlsx", List.of("番号"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -909,7 +1044,7 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        testTarget.alignFile(file, "nosrc.xlsx", List.of("番号", "開始", "終了"), false);
+        testTarget.alignFile(file, "nosrc.xlsx", List.of("番号", "開始", "終了"), List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -953,7 +1088,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "month-only.xlsx", List.of("番号"), true);
+            = testTarget.alignFile(file, "month-only.xlsx", List.of("番号"), List.of(), true);
 
         /* 検証の実施 */
         Assertions.assertEquals("skipped", testResult.getStatus());
@@ -991,11 +1126,17 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "numeric.xlsx", List.of("番号"), true);
+        final DiaryFormatAlignFileResultDto planned = testTarget.alignFile(file, "numeric.xlsx", List.of("番号"),
+            List.of(), true);
+        final DiaryFormatAlignFileResultDto applied = testTarget.alignFile(file, "numeric.xlsx", List.of("番号"),
+            List.of(), false);
+        final DiaryFormatAlignFileResultDto skipped = testTarget.alignFile(file, "numeric.xlsx", List.of("番号"),
+            List.of(), true);
 
         /* 検証の実施 */
-        Assertions.assertEquals("skipped", testResult.getStatus());
+        Assertions.assertEquals("planned", planned.getStatus());
+        Assertions.assertEquals("success", applied.getStatus());
+        Assertions.assertEquals("skipped", skipped.getStatus());
 
     }
 
@@ -1045,11 +1186,17 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao(rules);
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "rename-equals.xlsx", List.of("番号"), true);
+        final DiaryFormatAlignFileResultDto planned = testTarget.alignFile(file, "rename-equals.xlsx", List.of("番号"),
+            List.of(), true);
+        final DiaryFormatAlignFileResultDto applied = testTarget.alignFile(file, "rename-equals.xlsx", List.of("番号"),
+            List.of(), false);
+        final DiaryFormatAlignFileResultDto skipped = testTarget.alignFile(file, "rename-equals.xlsx", List.of("番号"),
+            List.of(), true);
 
         /* 検証の実施 */
-        Assertions.assertEquals("skipped", testResult.getStatus());
+        Assertions.assertEquals("planned", planned.getStatus());
+        Assertions.assertEquals("success", applied.getStatus());
+        Assertions.assertEquals("skipped", skipped.getStatus());
 
     }
 
@@ -1088,12 +1235,17 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto dryRun = testTarget.alignFile(file, "aligned.xlsx", headers, true);
-        final DiaryFormatAlignFileResultDto apply  = testTarget.alignFile(file, "aligned.xlsx", headers, false);
+        final DiaryFormatAlignFileResultDto planned = testTarget.alignFile(file, "aligned.xlsx", headers, List.of(),
+            true);
+        final DiaryFormatAlignFileResultDto apply   = testTarget.alignFile(file, "aligned.xlsx", headers, List.of(),
+            false);
+        final DiaryFormatAlignFileResultDto skipped = testTarget.alignFile(file, "aligned.xlsx", headers, List.of(),
+            true);
 
         /* 検証の実施 */
-        Assertions.assertEquals("skipped", dryRun.getStatus());
-        Assertions.assertEquals("skipped", apply.getStatus());
+        Assertions.assertEquals("planned", planned.getStatus());
+        Assertions.assertEquals("success", apply.getStatus());
+        Assertions.assertEquals("skipped", skipped.getStatus());
 
     }
 
@@ -1132,7 +1284,7 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        testTarget.alignFile(file, "sparse.xlsx", List.of("番号", "内容"), false);
+        testTarget.alignFile(file, "sparse.xlsx", List.of("番号", "内容"), List.of(), false);
 
         /* 検証の準備 */
         try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
@@ -1165,7 +1317,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "apply.xlsm", List.of("番号", "開始"), false);
+            = testTarget.alignFile(file, "apply.xlsm", List.of("番号", "開始"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
@@ -1191,7 +1343,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "dry.xlsm", List.of("番号", "開始"), true);
+            = testTarget.alignFile(file, "dry.xlsm", List.of("番号", "開始"), List.of(), true);
 
         /* 検証の実施 */
         Assertions.assertEquals("planned", testResult.getStatus());
@@ -1229,11 +1381,14 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "aligned.xlsm", List.of("番号"), false);
+        final DiaryFormatAlignFileResultDto applied = testTarget.alignFile(file, "aligned.xlsm", List.of("番号"),
+            List.of(), false);
+        final DiaryFormatAlignFileResultDto skipped = testTarget.alignFile(file, "aligned.xlsm", List.of("番号"),
+            List.of(), false);
 
         /* 検証の実施 */
-        Assertions.assertEquals("skipped", testResult.getStatus());
+        Assertions.assertEquals("success", applied.getStatus());
+        Assertions.assertEquals("skipped", skipped.getStatus());
 
     }
 
@@ -1255,7 +1410,8 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult = testTarget.alignFile(file, "bad.xlsx", List.of("番号"), false);
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "bad.xlsx", List.of("番号"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("failed", testResult.getStatus());
@@ -1281,7 +1437,8 @@ public class DiaryFormatExcelDaoImplTest {
         final DiaryFormatExcelDaoImpl testTarget = this.newDao();
 
         /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult = testTarget.alignFile(file, "test.xlsx", List.of(), false);
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "test.xlsx", List.of(), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("failed", testResult.getStatus());
@@ -1303,7 +1460,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(directoryAsFile, "book.xlsx", List.of("番号"), false);
+            = testTarget.alignFile(directoryAsFile, "book.xlsx", List.of("番号"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertEquals("failed", testResult.getStatus());
@@ -1325,7 +1482,7 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(missing, "missing.xlsx", List.of("番号"), true);
+            = testTarget.alignFile(missing, "missing.xlsx", List.of("番号"), List.of(), true);
 
         /* 検証の実施 */
         Assertions.assertEquals("failed", testResult.getStatus());
@@ -1368,7 +1525,7 @@ public class DiaryFormatExcelDaoImplTest {
 
             Assertions.assertNotNull(lock);
             final DiaryFormatAlignFileResultDto testResult
-                = testTarget.alignFile(file, "write-locked.xlsx", List.of("番号"), false);
+                = testTarget.alignFile(file, "write-locked.xlsx", List.of("番号"), List.of(), false);
             Assertions.assertEquals("failed", testResult.getStatus());
 
         }
@@ -1467,6 +1624,89 @@ public class DiaryFormatExcelDaoImplTest {
             /* 検証の実施 */
             Assertions.assertEquals(Integer.valueOf(0), map.get("番号"));
             Assertions.assertEquals(Integer.valueOf(2), map.get("開始"));
+
+        }
+
+    }
+
+    /**
+     * 書式ヘルパのテスト - 正常系:未カバー分岐
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testCanonicalStyleHelpers_branches() throws Exception {
+
+        /* 準備 */
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+        final Method                  findFilter = DiaryFormatExcelDaoImpl.class
+            .getDeclaredMethod("findAutoFilterLastColumn", List.class);
+        findFilter.setAccessible(true);
+        final Method needsStyle
+            = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("needsCanonicalStyleUpdate", Sheet.class, List.class);
+        needsStyle.setAccessible(true);
+        final Method isFilter = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("isAutoFilterMatching", Sheet.class,
+            int.class, int.class);
+        isFilter.setAccessible(true);
+        final Method needsWidth
+            = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("needsColumnWidthUpdate", Sheet.class, List.class);
+        needsWidth.setAccessible(true);
+        final Method applyStyles = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("applyCanonicalSheetStyles",
+            Sheet.class, List.class, DiaryFormatCanonicalStylesDto.class);
+        applyStyles.setAccessible(true);
+        final Method createStyles
+            = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("createCanonicalStyles", Workbook.class);
+        createStyles.setAccessible(true);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final DiaryFormatCanonicalStylesDto styles = (DiaryFormatCanonicalStylesDto) createStyles.invoke(testTarget,
+                workbook);
+            final XSSFSheet                     sheet  = workbook.createSheet("1");
+
+            /* テスト対象の実行 */
+            final int     filterEnd      = ((Integer) findFilter.invoke(testTarget,
+                List.of("番号", "内容", "合計数", "COUNT(A:A)")));
+            final int     filterEndTotal = ((Integer) findFilter.invoke(testTarget, List.of("番号", "合計時間", "SUM(D:D)")));
+            final boolean needsNoHeader  = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("番号")));
+            sheet.createRow(0);
+            final boolean needsNullCell = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("番号")));
+            final boolean nonXssf       = ((Boolean) isFilter.invoke(testTarget, Mockito.mock(Sheet.class),
+                Integer.valueOf(1), Integer.valueOf(0)));
+            final boolean noFilter      = ((Boolean) isFilter.invoke(testTarget, sheet, Integer.valueOf(0),
+                Integer.valueOf(0)));
+            applyStyles.invoke(testTarget, sheet, List.of("番号", "開始"), styles);
+            final boolean styledOk       = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("番号", "開始")));
+            final boolean noFilterTarget = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("SUM(A:A)")));
+            sheet.setAutoFilter(new org.apache.poi.ss.util.CellRangeAddress(0, 0, 0, 0));
+            final boolean                               wrongFilter = ((Boolean) needsStyle.invoke(testTarget, sheet,
+                List.of("番号", "開始")));
+            final org.apache.poi.ss.usermodel.CellStyle wrongColor  = workbook.createCellStyle();
+            wrongColor.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+            wrongColor.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.RED.getIndex());
+            sheet.getRow(0).getCell(0).setCellStyle(wrongColor);
+            final boolean wrongColorNeeded
+                = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("番号", "開始")));
+            sheet.createRow(3);
+            applyStyles.invoke(testTarget, sheet, List.of("番号", "開始"), styles);
+            final boolean widthsSame
+                = ((Boolean) needsWidth.invoke(testTarget, sheet, List.of(sheet.getColumnWidth(0))));
+
+            /* 検証の実施 */
+            Assertions.assertEquals(1, filterEnd);
+            Assertions.assertEquals(0, filterEndTotal);
+            Assertions.assertTrue(needsNoHeader);
+            Assertions.assertTrue(needsNullCell);
+            Assertions.assertFalse(nonXssf);
+            Assertions.assertFalse(noFilter);
+            Assertions.assertFalse(styledOk);
+            Assertions.assertFalse(noFilterTarget);
+            Assertions.assertTrue(wrongFilter);
+            Assertions.assertTrue(wrongColorNeeded);
+            Assertions.assertFalse(widthsSame);
 
         }
 
@@ -1724,7 +1964,7 @@ public class DiaryFormatExcelDaoImplTest {
         final Path                    corruptFile = this.tempDir.resolve("pw-bad.xlsx");
         final DiaryFormatExcelDaoImpl testTarget  = this.newDao();
         final Method                  method      = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("processWorkbook",
-            Path.class, List.class, boolean.class);
+            Path.class, List.class, List.class, boolean.class);
         method.setAccessible(true);
 
         try (XSSFWorkbook workbook = new XSSFWorkbook()) {
@@ -1760,14 +2000,137 @@ public class DiaryFormatExcelDaoImplTest {
         Files.writeString(corruptFile, "not-a-workbook");
 
         /* テスト対象の実行 */
-        method.invoke(testTarget, dryFile, List.of("番号"), Boolean.TRUE);
-        method.invoke(testTarget, applyFile, List.of("番号"), Boolean.FALSE);
-        method.invoke(testTarget, skipFile, List.of("番号"), Boolean.FALSE);
+        method.invoke(testTarget, dryFile, List.of("番号"), List.of(), Boolean.TRUE);
+        method.invoke(testTarget, applyFile, List.of("番号"), List.of(), Boolean.FALSE);
+        method.invoke(testTarget, skipFile, List.of("番号"), List.of(), Boolean.FALSE);
+        method.invoke(testTarget, skipFile, List.of("番号"), List.of(), Boolean.FALSE);
         final var thrown = Assertions.assertThrows(java.lang.reflect.InvocationTargetException.class,
-            () -> method.invoke(testTarget, corruptFile, List.of("番号"), Boolean.FALSE));
+            () -> method.invoke(testTarget, corruptFile, List.of("番号"), List.of(), Boolean.FALSE));
 
         /* 検証の実施 */
         Assertions.assertNotNull(thrown.getCause());
+
+    }
+
+    /**
+     * readDaySheetColumnWidths のテスト - 正常系
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testReadDaySheetColumnWidths_normal() throws Exception {
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("baseline-widths.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            sheet.createRow(0).createCell(0).setCellValue("番号");
+            sheet.setColumnWidth(0, 3210);
+            sheet.setColumnWidth(1, 6540);
+
+            try (FileOutputStream out = new FileOutputStream(file.toFile())) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final List<Integer> testResult = testTarget.readDaySheetColumnWidths(file, 2);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of(3210, 6540), testResult);
+
+    }
+
+    /**
+     * readDaySheetColumnWidths のテスト - 準正常系:壊れたファイル
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testReadDaySheetColumnWidths_semiCorruptFile() throws Exception {
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("widths-bad.xlsx");
+        Files.writeString(file, "not-excel");
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final List<Integer> testResult = testTarget.readDaySheetColumnWidths(file, 2);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(testResult.isEmpty());
+
+    }
+
+    /**
+     * readDaySheetColumnWidths のテスト - 準正常系:不正引数
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testReadDaySheetColumnWidths_semiInvalidArgs() {
+
+        /* 準備 */
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final List<Integer> nullPath = testTarget.readDaySheetColumnWidths(null, 1);
+        final List<Integer> zeroCols = testTarget.readDaySheetColumnWidths(this.tempDir.resolve("x.xlsx"), 0);
+        final List<Integer> corrupt  = testTarget.readDaySheetColumnWidths(this.tempDir.resolve("missing.xlsx"), 1);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(nullPath.isEmpty());
+        Assertions.assertTrue(zeroCols.isEmpty());
+        Assertions.assertTrue(corrupt.isEmpty());
+
+    }
+
+    /**
+     * readDaySheetColumnWidths のテスト - 準正常系:日シート無し
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testReadDaySheetColumnWidths_semiNoDaySheet() throws Exception {
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("no-day.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            workbook.createSheet("7月");
+
+            try (FileOutputStream out = new FileOutputStream(file.toFile())) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final List<Integer> testResult = testTarget.readDaySheetColumnWidths(file, 2);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(testResult.isEmpty());
 
     }
 
@@ -1978,8 +2341,7 @@ public class DiaryFormatExcelDaoImplTest {
             keepSeqSource.put("番号", 0);
             keepSeqSource.put("連番", 5);
             final Map<Integer, Object> keepSeqSnap = new LinkedHashMap<>();
-            keepSeqSnap.put(0,
-                new DiaryFormatCellSnapshotDto(CellType.NUMERIC, false, 1.0d, null, null, (byte) 0));
+            keepSeqSnap.put(0, new DiaryFormatCellSnapshotDto(CellType.NUMERIC, false, 1.0d, null, null, (byte) 0));
             keepSeqSnap.put(5, formulaSnap);
             final XSSFRow keepSeqRow = sheet.createRow(4);
             keepSeqRow.createCell(5).setCellFormula("COUNTIF(E$2:E5,E5)");

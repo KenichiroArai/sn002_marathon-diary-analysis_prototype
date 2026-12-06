@@ -23,18 +23,20 @@ public interface DiaryFormatExcelDao {
      * @since 0.1.0
      *
      * @param absolutePath
-     *                      ファイルの絶対パス
+     *                           ファイルの絶対パス
      * @param relativePath
-     *                      ルートからの相対パス
+     *                           ルートからの相対パス
      * @param targetHeaders
-     *                      目標ヘッダ列
+     *                           目標ヘッダ列
+     * @param targetColumnWidths
+     *                           目標列幅（空なら列幅は変更しない）
      * @param dryRun
-     *                      適用せず計画だけか
+     *                           適用せず計画だけか
      *
      * @return 1 ファイルの結果
      */
     DiaryFormatAlignFileResultDto alignFile(Path absolutePath, String relativePath, List<String> targetHeaders,
-        boolean dryRun);
+        List<Integer> targetColumnWidths, boolean dryRun);
 
     /**
      * ルートディレクトリを兄弟フォルダへコピーする。
@@ -50,5 +52,19 @@ public interface DiaryFormatExcelDao {
      *                     コピーに失敗したとき
      */
     Path backupRoot(Path rootDir) throws IOException;
+
+    /**
+     * 基準ファイルの最初の日シートから列幅を読む。
+     *
+     * @since 0.1.0
+     *
+     * @param absolutePath
+     *                     ファイルの絶対パス
+     * @param columnCount
+     *                     読む列数
+     *
+     * @return 列幅一覧。読めない場合は空
+     */
+    List<Integer> readDaySheetColumnWidths(Path absolutePath, int columnCount);
 
 }

@@ -50,7 +50,7 @@ public class DiaryFormatAlignLogicImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignResultModel testResult
-            = testTarget.align(Path.of("D:/diary"), List.of(), List.of("番号"), false);
+            = testTarget.align(Path.of("D:/diary"), List.of(), List.of("番号"), List.of(), false);
 
         /* 検証の実施 */
         Assertions.assertFalse(testResult.isDryRun());
@@ -70,20 +70,20 @@ public class DiaryFormatAlignLogicImplTest {
         /* 準備 */
         final Path                root = Path.of("D:/diary");
         final DiaryFormatExcelDao dao  = Mockito.mock(DiaryFormatExcelDao.class);
-        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), true))
+        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), List.of(), true))
             .thenReturn(new DiaryFormatAlignFileResultDto("a.xlsx", "planned", "ok"));
-        Mockito.when(dao.alignFile(root.resolve("b.xlsx"), "b.xlsx", List.of("番号"), true))
+        Mockito.when(dao.alignFile(root.resolve("b.xlsx"), "b.xlsx", List.of("番号"), List.of(), true))
             .thenReturn(new DiaryFormatAlignFileResultDto("b.xlsx", "failed", "ng"));
-        Mockito.when(dao.alignFile(root.resolve("c.xlsx"), "c.xlsx", List.of("番号"), true))
+        Mockito.when(dao.alignFile(root.resolve("c.xlsx"), "c.xlsx", List.of("番号"), List.of(), true))
             .thenReturn(new DiaryFormatAlignFileResultDto("c.xlsx", "skipped", "skip"));
-        Mockito.when(dao.alignFile(root.resolve("d.xlsx"), "d.xlsx", List.of("番号"), true))
+        Mockito.when(dao.alignFile(root.resolve("d.xlsx"), "d.xlsx", List.of("番号"), List.of(), true))
             .thenReturn(new DiaryFormatAlignFileResultDto("d.xlsx", "success", "done"));
 
         final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
 
         /* テスト対象の実行 */
         final DiaryFormatAlignResultModel testResult
-            = testTarget.align(root, List.of("a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"), List.of("番号"), true);
+            = testTarget.align(root, List.of("a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"), List.of("番号"), List.of(), true);
 
         /* 検証の実施 */
         Assertions.assertTrue(testResult.isDryRun());
@@ -120,6 +120,30 @@ public class DiaryFormatAlignLogicImplTest {
 
         /* 検証の実施 */
         Assertions.assertEquals(backup, testResult);
+
+    }
+
+    /**
+     * readDaySheetColumnWidths のテスト - 正常系
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testReadDaySheetColumnWidths_normal() {
+
+        /* 準備 */
+        final Path                file = Path.of("D:/diary/base.xlsx");
+        final DiaryFormatExcelDao dao  = Mockito.mock(DiaryFormatExcelDao.class);
+        Mockito.when(dao.readDaySheetColumnWidths(file, 2))
+            .thenReturn(List.of(1000, 2000));
+        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
+
+        /* テスト対象の実行 */
+        final List<Integer> testResult = testTarget.readDaySheetColumnWidths(file, 2);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of(1000, 2000), testResult);
+        Mockito.verify(dao, Mockito.times(1)).readDaySheetColumnWidths(file, 2);
 
     }
 

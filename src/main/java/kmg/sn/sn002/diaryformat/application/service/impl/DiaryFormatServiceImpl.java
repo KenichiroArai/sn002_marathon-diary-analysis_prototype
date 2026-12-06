@@ -144,14 +144,15 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
         }
 
         /* 対象パスを解決する */
-        final List<String> relativePaths = this.resolveRelativePaths(request);
-        final List<String> targetHeaders = this.resolveTargetHeaders();
+        final List<String>  relativePaths      = this.resolveRelativePaths(request);
+        final List<String>  targetHeaders      = this.resolveTargetHeaders();
+        final List<Integer> targetColumnWidths = this.resolveTargetColumnWidths(rootDir, targetHeaders.size());
 
         DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: 開始 dryRun={} files={}", Boolean.valueOf(request.isDryRun()),
             Integer.valueOf(relativePaths.size()));
 
         final DiaryFormatAlignResultModel aligned
-            = this.alignLogic.align(rootDir, relativePaths, targetHeaders, request.isDryRun());
+            = this.alignLogic.align(rootDir, relativePaths, targetHeaders, targetColumnWidths, request.isDryRun());
 
         /* 適用後か */
         if (!request.isDryRun()) {
@@ -226,6 +227,65 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
         }
 
         result = new ArrayList<>(paths);
+        return result;
+
+    }
+
+    /**
+     * 基準ファイルの列幅を返す。
+     *
+     * @since 0.1.0
+     *
+     * @param rootDir
+     *                    ルートディレクトリ
+     * @param columnCount
+     *                    列数
+     *
+     * @return 列幅一覧
+     */
+    private List<Integer> resolveTargetColumnWidths(final Path rootDir, final int columnCount) {
+
+        final List<Integer> result;
+
+        /* 列数が無いか */
+        if (columnCount <= 0) {
+
+            // 無い場合
+
+            // 空
+            result = List.of();
+            return result;
+
+        }
+
+        final DiaryTypesResponse   types    = this.diaryTypeService.getTypes();
+        final DiaryTypeBaselineDto baseline = types.getBaseline();
+
+        /* 基準が無いか */
+        if (baseline == null) {
+
+            // 無い場合
+
+            // 空
+            result = List.of();
+            return result;
+
+        }
+
+        /* 基準パスが空か */
+        if (KmgString.isBlank(baseline.getPath())) {
+
+            // 空の場合
+
+            // 空
+            result = List.of();
+            return result;
+
+        }
+
+        final Path          baselinePath = rootDir.resolve(baseline.getPath());
+        final List<Integer> widths       = this.alignLogic.readDaySheetColumnWidths(baselinePath, columnCount);
+        result = widths;
         return result;
 
     }

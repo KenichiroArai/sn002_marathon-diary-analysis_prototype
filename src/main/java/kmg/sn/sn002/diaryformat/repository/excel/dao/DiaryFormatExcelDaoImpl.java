@@ -16,14 +16,23 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import org.apache.poi.openxml4j.util.ZipSecureFile;
+import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DataFormat;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.HorizontalAlignment;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.springframework.stereotype.Repository;
 
 import kmg.core.infrastructure.type.KmgString;
@@ -33,6 +42,7 @@ import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diaryformat.domain.logic.DiaryFormatHeaderRules;
 import kmg.sn.sn002.diaryformat.domain.repository.excel.dao.DiaryFormatExcelDao;
 import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatAlignOutcomeDto;
+import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatCanonicalStylesDto;
 import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatCellSnapshotDto;
 
 /**
@@ -138,6 +148,48 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      */
     private static final String LABEL_CONTENT = "内容"; //$NON-NLS-1$
 
+    /**
+     * ヘッダ: チケット番号
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_TICKET_NUMBER = "チケット番号"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: チケット状態
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_TICKET_STATUS = "チケット状態"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: プロジェクト
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_PROJECT = "プロジェクト"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 合計時間
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_TOTAL_DURATION = "合計時間"; //$NON-NLS-1$
+
+    /**
+     * 表示形式: 時刻
+     *
+     * @since 0.1.0
+     */
+    private static final String FORMAT_TIME = "h:mm"; //$NON-NLS-1$
+
+    /**
+     * 表示形式: 合計時間
+     *
+     * @since 0.1.0
+     */
+    private static final String FORMAT_TOTAL_TIME = "[h]:mm:ss"; //$NON-NLS-1$
+
     static {
 
         ZipSecureFile.setMinInflateRatio(DiaryFormatExcelDaoImpl.MIN_INFLATE_RATIO);
@@ -208,19 +260,21 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      * @since 0.1.0
      *
      * @param absolutePath
-     *                      ファイルの絶対パス
+     *                           ファイルの絶対パス
      * @param relativePath
-     *                      ルートからの相対パス
+     *                           ルートからの相対パス
      * @param targetHeaders
-     *                      目標ヘッダ列
+     *                           目標ヘッダ列
+     * @param targetColumnWidths
+     *                           目標列幅（空なら列幅は変更しない）
      * @param dryRun
-     *                      適用せず計画だけか
+     *                           適用せず計画だけか
      *
      * @return 1 ファイルの結果
      */
     @Override
     public DiaryFormatAlignFileResultDto alignFile(final Path absolutePath, final String relativePath,
-        final List<String> targetHeaders, final boolean dryRun) {
+        final List<String> targetHeaders, final List<Integer> targetColumnWidths, final boolean dryRun) {
 
         /* ファイルが無いか */
         if (!Files.isRegularFile(absolutePath)) {
@@ -248,7 +302,8 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
         try {
 
-            final DiaryFormatAlignOutcomeDto    outcome = this.processWorkbook(absolutePath, targetHeaders, dryRun);
+            final DiaryFormatAlignOutcomeDto    outcome = this.processWorkbook(absolutePath, targetHeaders,
+                targetColumnWidths, dryRun);
             final DiaryFormatAlignFileResultDto result  = new DiaryFormatAlignFileResultDto(relativePath,
                 outcome.getStatus(), outcome.getMessage());
             return result;
@@ -273,15 +328,20 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      * @since 0.1.0
      *
      * @param workbook
-     *                      ワークブック
+     *                           ワークブック
      * @param targetHeaders
-     *                      目標ヘッダ
+     *                           目標ヘッダ
+     * @param targetColumnWidths
+     *                           目標列幅
+     * @param styles
+     *                           正規スタイル
      * @param changeNotes
-     *                      変更メモ
+     *                           変更メモ
      *
      * @return 変更があったか
      */
     private boolean alignSheets(final Workbook workbook, final List<String> targetHeaders,
+        final List<Integer> targetColumnWidths, final DiaryFormatCanonicalStylesDto styles,
         final List<String> changeNotes) {
 
         boolean   result     = false;
@@ -323,11 +383,112 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
             }
 
             final boolean sheetChanged = this.rebuildSheetColumns(sheet, targetHeaders, changeNotes);
-            result = result || sheetChanged;
+            final boolean styleNeeded  = sheetChanged || this.needsCanonicalStyleUpdate(sheet, targetHeaders);
+
+            /* 書式を適用するか */
+            if (styleNeeded) {
+
+                // する場合
+
+                // 正規書式を入れる
+                this.applyCanonicalSheetStyles(sheet, targetHeaders, styles);
+                changeNotes.add("書式を適用"); //$NON-NLS-1$
+                result = true;
+
+            }
+
+            /* 列幅を揃えるか */
+            if (KmgListUtils.isNotEmpty(targetColumnWidths) && this.needsColumnWidthUpdate(sheet, targetColumnWidths)) {
+
+                // する場合
+
+                // 列幅を入れる
+                this.applyColumnWidths(sheet, targetColumnWidths);
+                changeNotes.add("列幅を適用"); //$NON-NLS-1$
+                result = true;
+
+            }
 
         }
 
         return result;
+
+    }
+
+    /**
+     * 日シートへ正規書式を適用する。
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *                      シート
+     * @param targetHeaders
+     *                      目標ヘッダ
+     * @param styles
+     *                      正規スタイル
+     */
+    private void applyCanonicalSheetStyles(final Sheet sheet, final List<String> targetHeaders,
+        final DiaryFormatCanonicalStylesDto styles) {
+
+        final int targetWidth = targetHeaders.size();
+        final int lastRow     = Math.max(sheet.getLastRowNum(), 0);
+
+        for (int rowIndex = 0; rowIndex <= lastRow; rowIndex++) {
+
+            Row row = sheet.getRow(rowIndex);
+
+            if (row == null) {
+
+                // 行が無い場合
+
+                // 作成する
+                row = sheet.createRow(rowIndex);
+
+            }
+
+            for (int colIndex = 0; colIndex < targetWidth; colIndex++) {
+
+                final Cell   cell         = this.getOrCreateCell(row, colIndex);
+                final String targetHeader = targetHeaders.get(colIndex);
+
+                /* ヘッダ行か */
+                if (rowIndex == 0) {
+
+                    /* 合計時間の数式ヘッダか */
+                    if (this.isSumFormulaHeader(targetHeader)) {
+
+                        // 合計時間書式
+                        cell.setCellStyle(styles.getHeaderTotalTime());
+
+                    } else {
+
+                        // 通常ヘッダ
+                        cell.setCellStyle(styles.getHeader());
+
+                    }
+
+                } else {
+
+                    // データ行
+                    cell.setCellStyle(this.resolveDataStyle(styles, targetHeader));
+
+                }
+
+            }
+
+        }
+
+        final int filterLastCol = this.findAutoFilterLastColumn(targetHeaders);
+
+        /* フィルタ対象があるか */
+        if (filterLastCol >= 0) {
+
+            // ある場合
+
+            // AutoFilter を設定する
+            sheet.setAutoFilter(new CellRangeAddress(0, lastRow, 0, filterLastCol));
+
+        }
 
     }
 
@@ -410,6 +571,43 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
             }
 
         }
+
+    }
+
+    /**
+     * 列幅を適用する。
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *                           シート
+     * @param targetColumnWidths
+     *                           目標列幅
+     */
+    private void applyColumnWidths(final Sheet sheet, final List<Integer> targetColumnWidths) {
+
+        for (int colIndex = 0; colIndex < targetColumnWidths.size(); colIndex++) {
+
+            sheet.setColumnWidth(colIndex, targetColumnWidths.get(colIndex));
+
+        }
+
+    }
+
+    /**
+     * 罫線付きスタイルの共通設定を入れる。
+     *
+     * @since 0.1.0
+     *
+     * @param style
+     *              スタイル
+     */
+    private void applyThinBorders(final CellStyle style) {
+
+        style.setBorderTop(BorderStyle.THIN);
+        style.setBorderBottom(BorderStyle.THIN);
+        style.setBorderLeft(BorderStyle.THIN);
+        style.setBorderRight(BorderStyle.THIN);
 
     }
 
@@ -667,6 +865,51 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
+     * Workbook 用の正規スタイル一式を作る。
+     *
+     * @since 0.1.0
+     *
+     * @param workbook
+     *                 ワークブック
+     *
+     * @return スタイル一式
+     */
+    private DiaryFormatCanonicalStylesDto createCanonicalStyles(final Workbook workbook) {
+
+        final DataFormat dataFormat = workbook.createDataFormat();
+        final Font       headerFont = workbook.createFont();
+        headerFont.setBold(true);
+
+        final CellStyle header = workbook.createCellStyle();
+        header.setFont(headerFont);
+        header.setAlignment(HorizontalAlignment.CENTER);
+        header.setFillForegroundColor(IndexedColors.YELLOW.getIndex());
+        header.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+        this.applyThinBorders(header);
+
+        final CellStyle headerTotalTime = workbook.createCellStyle();
+        headerTotalTime.cloneStyleFrom(header);
+        headerTotalTime.setDataFormat(dataFormat.getFormat(DiaryFormatExcelDaoImpl.FORMAT_TOTAL_TIME));
+
+        final CellStyle dataLeft = workbook.createCellStyle();
+        dataLeft.setAlignment(HorizontalAlignment.LEFT);
+        this.applyThinBorders(dataLeft);
+
+        final CellStyle dataCenter = workbook.createCellStyle();
+        dataCenter.setAlignment(HorizontalAlignment.CENTER);
+        this.applyThinBorders(dataCenter);
+
+        final CellStyle dataCenterTime = workbook.createCellStyle();
+        dataCenterTime.cloneStyleFrom(dataCenter);
+        dataCenterTime.setDataFormat(dataFormat.getFormat(DiaryFormatExcelDaoImpl.FORMAT_TIME));
+
+        final DiaryFormatCanonicalStylesDto result
+            = new DiaryFormatCanonicalStylesDto(header, headerTotalTime, dataLeft, dataCenter, dataCenterTime);
+        return result;
+
+    }
+
+    /**
      * データ行に入れる時間・連番の数式を補完する。
      *
      * @since 0.1.0
@@ -725,6 +968,64 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
             this.setCellFormula(this.getOrCreateCell(row, sequenceCol), formula);
 
         }
+
+    }
+
+    /**
+     * AutoFilter の最終列を返す。
+     *
+     * @since 0.1.0
+     *
+     * @param targetHeaders
+     *                      目標ヘッダ
+     *
+     * @return 最終列。無ければ -1
+     */
+    private int findAutoFilterLastColumn(final List<String> targetHeaders) {
+
+        final int projectCol = this.findTargetColumnIndex(targetHeaders, DiaryFormatExcelDaoImpl.LABEL_PROJECT);
+
+        if (projectCol >= 0) {
+
+            // プロジェクトがある場合
+            final int result = projectCol;
+            return result;
+
+        }
+
+        int result = -1;
+
+        for (int colIndex = 0; colIndex < targetHeaders.size(); colIndex++) {
+
+            final String header = targetHeaders.get(colIndex);
+
+            /* 数式ヘッダか合計ラベルか */
+            if (this.headerRules.isFormulaHeader(header)) {
+
+                // 数式ヘッダの場合
+
+                // ここで止める
+                break;
+
+            }
+
+            final String normalized = this.headerRules.normalizeLabel(header);
+
+            if (KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_TOTAL_DURATION)
+                || KmgString.equals(normalized, "合計数")) { //$NON-NLS-1$
+
+                // 合計系の場合
+
+                // ここで止める
+                break;
+
+            }
+
+            result = colIndex;
+
+        }
+
+        return result;
 
     }
 
@@ -833,6 +1134,74 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
                 || this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_START)
                 || this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_END)
                 || this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_CONTENT);
+        return result;
+
+    }
+
+    /**
+     * AutoFilter 範囲が一致するか。
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *                   シート
+     * @param lastRow
+     *                   最終行
+     * @param lastColumn
+     *                   最終列
+     *
+     * @return 一致するなら true
+     */
+    private boolean isAutoFilterMatching(final Sheet sheet, final int lastRow, final int lastColumn) {
+
+        final boolean result;
+
+        /* XSSF 以外か */
+        if (!(sheet instanceof final XSSFSheet xssfSheet)) {
+
+            // 以外の場合
+
+            // 不一致扱い
+            result = false;
+            return result;
+
+        }
+
+        /* AutoFilter が無いか */
+        if (!xssfSheet.getCTWorksheet().isSetAutoFilter()) {
+
+            // 無い場合
+
+            // 不一致
+            result = false;
+            return result;
+
+        }
+
+        final String           actualRef   = xssfSheet.getCTWorksheet().getAutoFilter().getRef();
+        final CellRangeAddress expected    = new CellRangeAddress(0, lastRow, 0, lastColumn);
+        final String           expectedRef = expected.formatAsString();
+        result = KmgString.equals(actualRef, expectedRef);
+        return result;
+
+    }
+
+    /**
+     * 中央揃え対象ラベルか。
+     *
+     * @since 0.1.0
+     *
+     * @param normalized
+     *                   正規化ラベル
+     *
+     * @return 中央揃えなら true
+     */
+    private boolean isCenterAlignedLabel(final String normalized) {
+
+        final boolean result = KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_NUMBER)
+            || KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_TICKET_NUMBER)
+            || KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_SEQUENCE)
+            || KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_TICKET_STATUS);
         return result;
 
     }
@@ -977,16 +1346,179 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
+     * SUM 系の数式ヘッダか。
+     *
+     * @since 0.1.0
+     *
+     * @param header
+     *               ヘッダ
+     *
+     * @return SUM なら true
+     */
+    private boolean isSumFormulaHeader(final String header) {
+
+        final boolean result;
+
+        /* 数式ヘッダか */
+        if (!this.headerRules.isFormulaHeader(header)) {
+
+            // ない場合
+
+            // SUM ではない
+            result = false;
+            return result;
+
+        }
+
+        final String upper = header.trim().toUpperCase(java.util.Locale.ROOT);
+        result = upper.startsWith("SUM("); //$NON-NLS-1$
+        return result;
+
+    }
+
+    /**
+     * 時刻表示の対象ラベルか。
+     *
+     * @since 0.1.0
+     *
+     * @param normalized
+     *                   正規化ラベル
+     *
+     * @return 時刻表示なら true
+     */
+    private boolean isTimeAlignedLabel(final String normalized) {
+
+        final boolean result = KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_START)
+            || KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_END)
+            || KmgString.equals(normalized, DiaryFormatExcelDaoImpl.LABEL_DURATION);
+        return result;
+
+    }
+
+    /**
+     * 正規書式の更新が必要か。
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *                      シート
+     * @param targetHeaders
+     *                      目標ヘッダ
+     *
+     * @return 必要なら true
+     */
+    private boolean needsCanonicalStyleUpdate(final Sheet sheet, final List<String> targetHeaders) {
+
+        final boolean result;
+        final Row     headerRow = sheet.getRow(0);
+
+        /* ヘッダ行が無いか */
+        if (headerRow == null) {
+
+            // 無い場合
+
+            // 必要
+            result = true;
+            return result;
+
+        }
+
+        final Cell firstCell = headerRow.getCell(0);
+
+        /* 先頭セルが無いか */
+        if (firstCell == null) {
+
+            // 無い場合
+
+            // 必要
+            result = true;
+            return result;
+
+        }
+
+        final CellStyle style = firstCell.getCellStyle();
+
+        /* 黄塗りでないか */
+        if ((style.getFillPattern() != FillPatternType.SOLID_FOREGROUND)
+            || (style.getFillForegroundColor() != IndexedColors.YELLOW.getIndex())) {
+
+            // 黄塗りでない場合
+
+            // 必要
+            result = true;
+            return result;
+
+        }
+
+        final int filterLastCol = this.findAutoFilterLastColumn(targetHeaders);
+
+        /* フィルタ対象が無いか */
+        if (filterLastCol < 0) {
+
+            // 無い場合
+
+            // ヘッダ色だけで足りる
+            result = false;
+            return result;
+
+        }
+
+        final int lastRow = Math.max(sheet.getLastRowNum(), 0);
+        result = !this.isAutoFilterMatching(sheet, lastRow, filterLastCol);
+        return result;
+
+    }
+
+    /**
+     * 列幅の更新が必要か。
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *                           シート
+     * @param targetColumnWidths
+     *                           目標列幅
+     *
+     * @return 必要なら true
+     */
+    private boolean needsColumnWidthUpdate(final Sheet sheet, final List<Integer> targetColumnWidths) {
+
+        boolean result = false;
+
+        for (int colIndex = 0; colIndex < targetColumnWidths.size(); colIndex++) {
+
+            final int expected = targetColumnWidths.get(colIndex);
+            final int actual   = sheet.getColumnWidth(colIndex);
+
+            if (actual != expected) {
+
+                // 違う場合
+
+                // 必要
+                result = true;
+                break;
+
+            }
+
+        }
+
+        return result;
+
+    }
+
+    /**
      * ワークブックを開いて揃える。
      *
      * @since 0.1.0
      *
      * @param absolutePath
-     *                      絶対パス
+     *                           絶対パス
      * @param targetHeaders
-     *                      目標ヘッダ
+     *                           目標ヘッダ
+     * @param targetColumnWidths
+     *                           目標列幅
      * @param dryRun
-     *                      dry-run か
+     *                           dry-run か
      *
      * @return 処理結果
      *
@@ -994,7 +1526,7 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      *                   処理失敗
      */
     private DiaryFormatAlignOutcomeDto processWorkbook(final Path absolutePath, final List<String> targetHeaders,
-        final boolean dryRun) throws Exception {
+        final List<Integer> targetColumnWidths, final boolean dryRun) throws Exception {
 
         final DiaryFormatAlignOutcomeDto result;
         final List<String>               changeNotes = new ArrayList<>();
@@ -1009,7 +1541,9 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
             }
 
-            final boolean anyChange = this.alignSheets(workbook, targetHeaders, changeNotes);
+            final DiaryFormatCanonicalStylesDto styles    = this.createCanonicalStyles(workbook);
+            final boolean                       anyChange = this.alignSheets(workbook, targetHeaders,
+                targetColumnWidths, styles, changeNotes);
 
             /* dry-run か */
             if (dryRun) {
@@ -1081,6 +1615,121 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
             // 表示文字列
             result = this.dataFormatter.formatCellValue(cell).trim();
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * 基準ファイルの最初の日シートから列幅を読む。
+     *
+     * @since 0.1.0
+     *
+     * @param absolutePath
+     *                     ファイルの絶対パス
+     * @param columnCount
+     *                     読む列数
+     *
+     * @return 列幅一覧。読めない場合は空
+     */
+    @Override
+    public List<Integer> readDaySheetColumnWidths(final Path absolutePath, final int columnCount) {
+
+        List<Integer> result = List.of();
+
+        /* パスが無いか */
+        if (absolutePath == null) {
+
+            // 無い場合
+
+            // 空
+            return result;
+
+        }
+
+        /* 列数が無いか */
+        if (columnCount <= 0) {
+
+            // 無い場合
+
+            // 空
+            return result;
+
+        }
+
+        /* 通常ファイルでないか */
+        if (!Files.isRegularFile(absolutePath)) {
+
+            // でない場合
+
+            // 空
+            return result;
+
+        }
+
+        Workbook workbook = null;
+
+        try (InputStream inputStream = Files.newInputStream(absolutePath)) {
+
+            workbook = WorkbookFactory.create(inputStream);
+            Sheet     daySheet   = null;
+            final int sheetCount = workbook.getNumberOfSheets();
+
+            for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++) {
+
+                final Sheet  sheet          = workbook.getSheetAt(sheetIndex);
+                final String normalizedName = this.classifyLogic.normalizeSheetName(sheet.getSheetName());
+
+                /* 日シートか */
+                if (this.classifyLogic.isDaySheet(normalizedName)) {
+
+                    // 日シートの場合
+
+                    // 採用する
+                    daySheet = sheet;
+                    break;
+
+                }
+
+            }
+
+            /* 日シートが無いか */
+            if (daySheet == null) {
+
+                // 無い場合
+
+                // 空
+                result = List.of();
+
+            } else {
+
+                // ある場合
+
+                // 列幅を集める
+                final List<Integer> widths = new ArrayList<>();
+
+                for (int colIndex = 0; colIndex < columnCount; colIndex++) {
+
+                    widths.add(daySheet.getColumnWidth(colIndex));
+
+                }
+
+                result = widths;
+
+            }
+
+        } catch (final Exception caught) {
+
+            // 読めない場合
+
+            // 空
+            result = List.of();
+
+        } finally {
+
+            this.closeWorkbookQuietly(workbook);
 
         }
 
@@ -1223,6 +1872,63 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
                 }
 
             }
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * データ行のスタイルを解決する。
+     *
+     * @since 0.1.0
+     *
+     * @param styles
+     *                     正規スタイル
+     * @param targetHeader
+     *                     目標ヘッダ
+     *
+     * @return スタイル
+     */
+    private CellStyle resolveDataStyle(final DiaryFormatCanonicalStylesDto styles, final String targetHeader) {
+
+        final CellStyle result;
+
+        /* 数式ヘッダか */
+        if (this.headerRules.isFormulaHeader(targetHeader)) {
+
+            // 数式ヘッダの場合
+
+            // 左揃え
+            result = styles.getDataLeft();
+            return result;
+
+        }
+
+        final String normalized = this.headerRules.normalizeLabel(targetHeader);
+
+        /* 時刻列か */
+        if (this.isTimeAlignedLabel(normalized)) {
+
+            // 時刻列の場合
+
+            // 中央＋時刻
+            result = styles.getDataCenterTime();
+
+        } else if (this.isCenterAlignedLabel(normalized)) {
+
+            // 中央揃え列の場合
+
+            // 中央
+            result = styles.getDataCenter();
+
+        } else {
+
+            // それ以外の場合
+
+            // 左揃え
+            result = styles.getDataLeft();
 
         }
 
