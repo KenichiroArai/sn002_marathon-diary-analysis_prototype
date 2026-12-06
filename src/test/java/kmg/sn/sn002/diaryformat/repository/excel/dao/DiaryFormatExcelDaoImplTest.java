@@ -1,4 +1,4 @@
-package kmg.sn.sn002.diaryformat.repository.dao.excel;
+package kmg.sn.sn002.diaryformat.repository.excel.dao;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -26,6 +26,7 @@ import org.mockito.Mockito;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diaryformat.domain.logic.DiaryFormatHeaderRules;
+import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatCellSnapshotDto;
 
 /**
  * {@link DiaryFormatExcelDaoImpl} のテスト
@@ -168,6 +169,89 @@ public class DiaryFormatExcelDaoImplTest {
 
             final var blank = workbook.getSheet("1").getRow(1).getCell(1);
             Assertions.assertTrue((blank == null) || (blank.getCellType() == CellType.BLANK));
+
+        }
+
+    }
+
+    /**
+     * alignFile のテスト - 正常系:内容列移動でも値を保持し時間・連番数式を生成する
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testAlignFile_normalContentPreservedAndRowFormulas() throws Exception {
+
+        /* 期待値の定義 */
+        final List<String> targetHeaders = List.of("番号", "開始", "終了", "時間", "チケット番号", "カテゴリ", "連番", "内容", "チケット状態",
+            "プロジェクト", "合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)");
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("content-move.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("25日");
+            final XSSFRow   row0  = sheet.createRow(0);
+            row0.createCell(0).setCellValue("番号");
+            row0.createCell(1).setCellValue("初め");
+            row0.createCell(2).setCellValue("終わり");
+            row0.createCell(3).setCellValue("内容");
+
+            final XSSFRow row1 = sheet.createRow(1);
+            row1.createCell(0).setCellValue(1);
+            row1.createCell(1).setCellValue(7.0d / 24.0d);
+            row1.createCell(2).setCellValue(8.0d / 24.0d);
+            row1.createCell(3).setCellValue("読書");
+
+            final XSSFRow row2 = sheet.createRow(2);
+            row2.createCell(0).setCellValue(2);
+            row2.createCell(1).setCellValue(8.0d / 24.0d);
+            row2.createCell(2).setCellValue(9.0d / 24.0d);
+            row2.createCell(3).setCellValue("プログラミング");
+
+            try (FileOutputStream outputStream = new FileOutputStream(file.toFile())) {
+
+                workbook.write(outputStream);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "content-move.xlsx", targetHeaders, false);
+
+        /* 検証の準備 */
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
+
+            final XSSFSheet sheet     = workbook.getSheet("25");
+            final XSSFRow   headerRow = sheet.getRow(0);
+            final XSSFRow   dataRow1  = sheet.getRow(1);
+            final XSSFRow   dataRow2  = sheet.getRow(2);
+
+            /* 検証の実施 */
+            Assertions.assertEquals("success", testResult.getStatus());
+            Assertions.assertEquals("時間", headerRow.getCell(3).getStringCellValue());
+            Assertions.assertEquals("連番", headerRow.getCell(6).getStringCellValue());
+            Assertions.assertEquals("内容", headerRow.getCell(7).getStringCellValue());
+            Assertions.assertEquals("読書", dataRow1.getCell(7).getStringCellValue());
+            Assertions.assertEquals("プログラミング", dataRow2.getCell(7).getStringCellValue());
+            Assertions.assertEquals(CellType.FORMULA, dataRow1.getCell(3).getCellType());
+            Assertions.assertEquals("IF(C2<>\"\",C2-B2,0)", dataRow1.getCell(3).getCellFormula());
+            Assertions.assertEquals(CellType.FORMULA, dataRow2.getCell(3).getCellType());
+            Assertions.assertEquals("IF(C3<>\"\",C3-B3,0)", dataRow2.getCell(3).getCellFormula());
+            Assertions.assertEquals(CellType.FORMULA, dataRow1.getCell(6).getCellType());
+            Assertions.assertEquals("COUNTIF(F$2:F2,F2)", dataRow1.getCell(6).getCellFormula());
+            Assertions.assertEquals(CellType.FORMULA, dataRow2.getCell(6).getCellType());
+            Assertions.assertEquals("COUNTIF(F$2:F3,F3)", dataRow2.getCell(6).getCellFormula());
+            Assertions.assertEquals("SUM(D:D)", headerRow.getCell(11).getCellFormula());
+            Assertions.assertEquals("COUNT(A:A)", headerRow.getCell(13).getCellFormula());
 
         }
 
@@ -673,6 +757,74 @@ public class DiaryFormatExcelDaoImplTest {
         Assertions.assertEquals("success", testResult.getStatus());
         Assertions.assertEquals("09:00",
             new XSSFWorkbook(file.toFile()).getSheet("1").getRow(1).getCell(1).getStringCellValue());
+
+    }
+
+    /**
+     * alignFile のテスト - 正常系:既存の時間数式は保持し依存列なしでは連番を生成しない
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testAlignFile_normalKeepDurationFormulaSkipSequenceWithoutCategory() throws Exception {
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("keep-duration.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            final XSSFRow   row0  = sheet.createRow(0);
+            row0.createCell(0).setCellValue("番号");
+            row0.createCell(1).setCellValue("開始");
+            row0.createCell(2).setCellValue("終了");
+            row0.createCell(3).setCellValue("時間");
+            row0.createCell(4).setCellValue("内容");
+
+            final XSSFRow row1 = sheet.createRow(1);
+            row1.createCell(0).setCellValue(1);
+            row1.createCell(1).setCellValue(0.1d);
+            row1.createCell(2).setCellValue(0.2d);
+            row1.createCell(3).setCellFormula("IF(C2<>\"\",C2-B2,0)");
+            row1.createCell(4).setCellValue("保持");
+
+            // データ無し行（数式を入れない）
+            sheet.createRow(2);
+
+            try (FileOutputStream outputStream = new FileOutputStream(file.toFile())) {
+
+                workbook.write(outputStream);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+        final List<String>            headers    = List.of("番号", "開始", "終了", "時間", "連番", "内容");
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "keep-duration.xlsx", headers, false);
+
+        /* 検証の準備 */
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
+
+            final XSSFSheet sheet    = workbook.getSheet("1");
+            final XSSFRow   dataRow1 = sheet.getRow(1);
+            final XSSFRow   emptyRow = sheet.getRow(2);
+
+            /* 検証の実施 */
+            Assertions.assertEquals("success", testResult.getStatus());
+            Assertions.assertEquals("IF(C2<>\"\",C2-B2,0)", dataRow1.getCell(3).getCellFormula());
+            Assertions.assertEquals("保持", dataRow1.getCell(5).getStringCellValue());
+            Assertions.assertEquals(CellType.BLANK, dataRow1.getCell(4).getCellType());
+            Assertions
+                .assertTrue((emptyRow.getCell(3) == null) || (emptyRow.getCell(3).getCellType() == CellType.BLANK));
+
+        }
 
     }
 
@@ -1321,6 +1473,39 @@ public class DiaryFormatExcelDaoImplTest {
     }
 
     /**
+     * closeWorkbookQuietly のテスト - 正常系:null・成功・失敗
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testCloseWorkbookQuietly_normalBranches() throws Exception {
+
+        /* 準備 */
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+        final Method                  method     = DiaryFormatExcelDaoImpl.class
+            .getDeclaredMethod("closeWorkbookQuietly", org.apache.poi.ss.usermodel.Workbook.class);
+        method.setAccessible(true);
+
+        final org.apache.poi.ss.usermodel.Workbook okBook = new XSSFWorkbook();
+        final org.apache.poi.ss.usermodel.Workbook ngBook = Mockito.mock(org.apache.poi.ss.usermodel.Workbook.class);
+        Mockito.doThrow(new java.io.IOException("close ng")).when(ngBook).close();
+
+        /* テスト対象の実行 */
+        method.invoke(testTarget, new Object[] {
+            null
+        });
+        method.invoke(testTarget, okBook);
+        method.invoke(testTarget, ngBook);
+
+        /* 検証の実施 */
+        Mockito.verify(ngBook, Mockito.times(1)).close();
+
+    }
+
+    /**
      * copyCellValue のテスト - 正常系:空白セル
      *
      * @since 0.1.0
@@ -1639,6 +1824,203 @@ public class DiaryFormatExcelDaoImplTest {
         Assertions.assertEquals("RuntimeException",
             DiaryFormatExcelDaoImpl.resolveFailureMessage(new RuntimeException()));
         Assertions.assertEquals("ng", DiaryFormatExcelDaoImpl.resolveFailureMessage(new RuntimeException("ng")));
+
+    }
+
+    /**
+     * スナップショット／行数式補助のテスト - 正常系:型分岐と生成判定
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRowSnapshotAndFormulaHelpers_branches() throws Exception {
+
+        /* 準備 */
+        final DiaryFormatExcelDaoImpl testTarget   = this.newDao();
+        final Method                  snapshotCell = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("snapshotCell",
+            Cell.class);
+        snapshotCell.setAccessible(true);
+        final Method applySnapshot = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("applyCellSnapshot",
+            DiaryFormatCellSnapshotDto.class, Cell.class);
+        applySnapshot.setAccessible(true);
+        final Method snapshotRow
+            = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("snapshotRow", org.apache.poi.ss.usermodel.Row.class);
+        snapshotRow.setAccessible(true);
+        final Method shouldGenerate = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("shouldGenerateRowFormula",
+            Map.class, Map.class, String.class);
+        shouldGenerate.setAccessible(true);
+        final Method hasDiaryData
+            = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("hasDiaryDataInSnapshot", Map.class, Map.class);
+        hasDiaryData.setAccessible(true);
+        final Method isSnapshotNonBlank = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("isSnapshotLabelNonBlank",
+            Map.class, Map.class, String.class);
+        isSnapshotNonBlank.setAccessible(true);
+        final Method fillFormulas = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("fillGeneratedRowFormulas",
+            org.apache.poi.ss.usermodel.Row.class, int.class, List.class, Map.class, Map.class);
+        fillFormulas.setAccessible(true);
+        final Method findTarget
+            = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("findTargetColumnIndex", List.class, String.class);
+        findTarget.setAccessible(true);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            final XSSFRow   row   = sheet.createRow(0);
+            row.createCell(0).setCellValue(true);
+            row.createCell(1).setCellValue(1.5d);
+            row.createCell(2).setCellValue("text");
+            row.createCell(3).setCellFormula("A1+1");
+            row.createCell(4).setCellErrorValue((byte) 0x07);
+            row.createCell(5).setBlank();
+            row.createCell(6).setCellValue("");
+
+            final Object boolSnap    = snapshotCell.invoke(testTarget, row.getCell(0));
+            final Object numSnap     = snapshotCell.invoke(testTarget, row.getCell(1));
+            final Object strSnap     = snapshotCell.invoke(testTarget, row.getCell(2));
+            final Object formulaSnap = snapshotCell.invoke(testTarget, row.getCell(3));
+            final Object errorSnap   = snapshotCell.invoke(testTarget, row.getCell(4));
+            final Object blankSnap   = snapshotCell.invoke(testTarget, row.getCell(5));
+            final Object emptyStr    = snapshotCell.invoke(testTarget, row.getCell(6));
+            final Object nullSnap    = snapshotCell.invoke(testTarget, new Object[] {
+                null
+            });
+
+            final Cell noneCell = Mockito.mock(Cell.class);
+            Mockito.when(noneCell.getCellType()).thenReturn(CellType._NONE);
+            final Object noneSnap = snapshotCell.invoke(testTarget, noneCell);
+
+            final Cell nullTypeCell = Mockito.mock(Cell.class);
+            Mockito.when(nullTypeCell.getCellType()).thenReturn(null);
+            final Object nullTypeSnap = snapshotCell.invoke(testTarget, nullTypeCell);
+
+            final DiaryFormatCellSnapshotDto emptyFormula     = new DiaryFormatCellSnapshotDto(CellType.FORMULA, false,
+                0.0d, null, "", (byte) 0);
+            final DiaryFormatCellSnapshotDto nullTypeSnapshot = new DiaryFormatCellSnapshotDto(null, false, 0.0d, null,
+                null, (byte) 0);
+
+            final XSSFRow targetRow = sheet.createRow(1);
+            applySnapshot.invoke(testTarget, boolSnap, targetRow.createCell(0));
+            applySnapshot.invoke(testTarget, numSnap, targetRow.createCell(1));
+            applySnapshot.invoke(testTarget, strSnap, targetRow.createCell(2));
+            applySnapshot.invoke(testTarget, formulaSnap, targetRow.createCell(3));
+            applySnapshot.invoke(testTarget, errorSnap, targetRow.createCell(4));
+            applySnapshot.invoke(testTarget, blankSnap, targetRow.createCell(5));
+            applySnapshot.invoke(testTarget, nullSnap, targetRow.createCell(6));
+            applySnapshot.invoke(testTarget, noneSnap, targetRow.createCell(7));
+            applySnapshot.invoke(testTarget, nullTypeSnapshot, targetRow.createCell(8));
+
+            final Map<String, Integer> sourceMap = new LinkedHashMap<>();
+            sourceMap.put("番号", 0);
+            sourceMap.put("時間", 3);
+            sourceMap.put("連番", 8);
+            sourceMap.put("内容", 9);
+            @SuppressWarnings("unchecked")
+            final Map<Integer, Object> rowSnap = (Map<Integer, Object>) snapshotRow.invoke(testTarget, row);
+            rowSnap.put(8, emptyStr);
+
+            final boolean generateMissing   = (boolean) shouldGenerate.invoke(testTarget, sourceMap, rowSnap, "カテゴリ");
+            final boolean generateBlank     = (boolean) shouldGenerate.invoke(testTarget, sourceMap, rowSnap, "連番");
+            final boolean generateNullSnap  = (boolean) shouldGenerate.invoke(testTarget, sourceMap, rowSnap, "内容");
+            final boolean keepExisting      = (boolean) shouldGenerate.invoke(testTarget, sourceMap, rowSnap, "時間");
+            final boolean hasData           = (boolean) hasDiaryData.invoke(testTarget, sourceMap, rowSnap);
+            final boolean contentOnly       = (boolean) hasDiaryData.invoke(testTarget, Map.of("内容", 2),
+                Map.of(2, strSnap));
+            final boolean startOnly         = (boolean) hasDiaryData.invoke(testTarget, Map.of("開始", 1),
+                Map.of(1, numSnap));
+            final boolean endOnly           = (boolean) hasDiaryData.invoke(testTarget, Map.of("終了", 1),
+                Map.of(1, numSnap));
+            final boolean noData            = (boolean) hasDiaryData.invoke(testTarget, Map.of(), Map.of());
+            final boolean blankLabel        = (boolean) isSnapshotNonBlank.invoke(testTarget, Map.of("内容", 6),
+                Map.of(6, emptyStr), "内容");
+            final boolean nullLabelSnap     = (boolean) isSnapshotNonBlank.invoke(testTarget, Map.of("内容", 9), Map.of(),
+                "内容");
+            final int     formulaHeaderSkip = (int) findTarget.invoke(testTarget, List.of("SUM(D:D)", "時間"), "時間");
+
+            final DiaryFormatCellSnapshotDto blankCtorSnap = new DiaryFormatCellSnapshotDto(CellType.BLANK, false, 0.0d,
+                null, null, (byte) 0);
+            final DiaryFormatCellSnapshotDto noneCtorSnap  = new DiaryFormatCellSnapshotDto(CellType._NONE, false, 0.0d,
+                null, null, (byte) 0);
+            final DiaryFormatCellSnapshotDto nonBlankStr   = new DiaryFormatCellSnapshotDto(CellType.STRING, false,
+                0.0d, "x", null, (byte) 0);
+            applySnapshot.invoke(testTarget, blankCtorSnap, targetRow.createCell(9));
+            applySnapshot.invoke(testTarget, noneCtorSnap, targetRow.createCell(10));
+
+            final Cell blankTypeCell = Mockito.mock(Cell.class);
+            Mockito.when(blankTypeCell.getCellType()).thenReturn(CellType.BLANK);
+            final Object blankTypeSnap = snapshotCell.invoke(testTarget, blankTypeCell);
+
+            final XSSFRow formulaRow = sheet.createRow(2);
+            formulaRow.createCell(0).setCellValue(1);
+            final Map<String, Integer> formulaSource = new LinkedHashMap<>();
+            formulaSource.put("番号", 0);
+            @SuppressWarnings("unchecked")
+            final Map<Integer, Object> formulaSnapMap
+                = (Map<Integer, Object>) snapshotRow.invoke(testTarget, formulaRow);
+            fillFormulas.invoke(testTarget, formulaRow, 3, List.of("番号", "開始", "終了", "時間", "連番", "内容"), formulaSource,
+                formulaSnapMap);
+            fillFormulas.invoke(testTarget, formulaRow, 3, List.of("番号", "時間", "連番"), formulaSource, formulaSnapMap);
+            fillFormulas.invoke(testTarget, formulaRow, 3, List.of("番号", "開始", "時間"), formulaSource, formulaSnapMap);
+
+            final XSSFRow seqRow = sheet.createRow(3);
+            seqRow.createCell(0).setCellValue(1);
+            @SuppressWarnings("unchecked")
+            final Map<Integer, Object> seqSnapMap = (Map<Integer, Object>) snapshotRow.invoke(testTarget, seqRow);
+            final Map<String, Integer> seqSource  = new LinkedHashMap<>();
+            seqSource.put("番号", 0);
+            seqSource.put("連番", 4);
+            fillFormulas.invoke(testTarget, seqRow, 4, List.of("番号", "開始", "終了", "時間", "カテゴリ", "連番"), seqSource,
+                seqSnapMap);
+
+            final Map<String, Integer> keepSeqSource = new LinkedHashMap<>();
+            keepSeqSource.put("番号", 0);
+            keepSeqSource.put("連番", 5);
+            final Map<Integer, Object> keepSeqSnap = new LinkedHashMap<>();
+            keepSeqSnap.put(0,
+                new DiaryFormatCellSnapshotDto(CellType.NUMERIC, false, 1.0d, null, null, (byte) 0));
+            keepSeqSnap.put(5, formulaSnap);
+            final XSSFRow keepSeqRow = sheet.createRow(4);
+            keepSeqRow.createCell(5).setCellFormula("COUNTIF(E$2:E5,E5)");
+            fillFormulas.invoke(testTarget, keepSeqRow, 5, List.of("番号", "開始", "終了", "時間", "カテゴリ", "連番"), keepSeqSource,
+                keepSeqSnap);
+
+            /* 検証の実施 */
+            Assertions.assertNull(nullSnap);
+            Assertions.assertNull(nullTypeSnap);
+            Assertions.assertNotNull(blankTypeSnap);
+            Assertions.assertTrue(((DiaryFormatCellSnapshotDto) emptyStr).isBlankLike());
+            Assertions.assertTrue(emptyFormula.isBlankLike());
+            Assertions.assertTrue(nullTypeSnapshot.isBlankLike());
+            Assertions.assertTrue(blankCtorSnap.isBlankLike());
+            Assertions.assertFalse(nonBlankStr.isBlankLike());
+            Assertions.assertTrue(generateMissing);
+            Assertions.assertTrue(generateBlank);
+            Assertions.assertTrue(generateNullSnap);
+            Assertions.assertFalse(keepExisting);
+            Assertions.assertTrue(hasData);
+            Assertions.assertTrue(contentOnly);
+            Assertions.assertTrue(startOnly);
+            Assertions.assertTrue(endOnly);
+            Assertions.assertFalse(noData);
+            Assertions.assertFalse(blankLabel);
+            Assertions.assertFalse(nullLabelSnap);
+            Assertions.assertEquals(1, formulaHeaderSkip);
+            Assertions.assertEquals(CellType.BOOLEAN, targetRow.getCell(0).getCellType());
+            Assertions.assertEquals(1.5d, targetRow.getCell(1).getNumericCellValue());
+            Assertions.assertEquals("text", targetRow.getCell(2).getStringCellValue());
+            Assertions.assertEquals("A1+1", targetRow.getCell(3).getCellFormula());
+            Assertions.assertEquals(CellType.ERROR, targetRow.getCell(4).getCellType());
+            Assertions.assertEquals(CellType.BLANK, targetRow.getCell(8).getCellType());
+            Assertions.assertEquals(CellType.BLANK, targetRow.getCell(9).getCellType());
+            Assertions.assertEquals(CellType.BLANK, targetRow.getCell(10).getCellType());
+            Assertions.assertEquals(CellType.FORMULA, formulaRow.getCell(3).getCellType());
+            Assertions.assertEquals("IF(C3<>\"\",C3-B3,0)", formulaRow.getCell(3).getCellFormula());
+            Assertions.assertEquals("COUNTIF(E$2:E4,E4)", seqRow.getCell(5).getCellFormula());
+            Assertions.assertEquals("COUNTIF(E$2:E5,E5)", keepSeqRow.getCell(5).getCellFormula());
+
+        }
 
     }
 

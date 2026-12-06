@@ -1,4 +1,4 @@
-package kmg.sn.sn002.diary.domain.repository.dao;
+package kmg.sn.sn002.diary.domain.repository.excel.dao;
 
 import java.io.IOException;
 import java.nio.file.Path;

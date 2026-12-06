@@ -1,4 +1,4 @@
-package kmg.sn.sn002.diary.repository.dao.excel;
+package kmg.sn.sn002.diary.repository.excel.dao;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Repository;
 
 import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
-import kmg.sn.sn002.diary.domain.repository.dao.DiaryExcelDao;
+import kmg.sn.sn002.diary.domain.repository.excel.dao.DiaryExcelDao;
 import kmg.sn.sn002.diary.domain.types.DiaryFileNameTypes;
 
 /**

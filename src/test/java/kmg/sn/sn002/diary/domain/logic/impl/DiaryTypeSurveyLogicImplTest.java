@@ -12,7 +12,7 @@ import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
 import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
-import kmg.sn.sn002.diary.domain.repository.dao.DiaryExcelDao;
+import kmg.sn.sn002.diary.domain.repository.excel.dao.DiaryExcelDao;
 
 /**
  * {@link DiaryTypeSurveyLogicImpl} のテスト

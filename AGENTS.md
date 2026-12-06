@@ -52,12 +52,13 @@ src/main/java/kmg/sn/sn002/
     domain/                  # 共通ロジック層
       logic/impl/            # application のロジックの実装
       repository/api/        # repository に求める外部 API（実装は repository/api）
-      repository/dao/        # repository に求める DAO（実装は repository/dao）
+      repository/<用途>/dao/ # repository に求める DAO（実装は repository/<用途>/dao）
       dto/                   # repository と受け渡す DTO
       types/                 # 列挙型
     repository/              # 機能固有のデータアクセス
       api/<提供元>/          # 外部 API の実装
-      dao/<用途>/            # DAO の実装
+      <用途>/dao/            # DAO の実装（Excel 操作など）
+      <用途>/dto/            # 用途内のデータ中心の DTO（Excel セル値など）
       dto/                   # ファイルや API の形など（Jackson のアノテーションはここ）
       types/                 # 列挙型
 src/main/resources/
@@ -118,10 +119,11 @@ repository 層のデータアクセスは、取得元によって次の 2 つに
 | 種類 | インタフェース（domain） | 実装（repository） | 名前 | 内容 |
 | --- | --- | --- | --- | --- |
 | 外部 API | `domain/repository/api/` | `repository/api/<提供元>/` | `XxxApi` / `XxxApiImpl` | 外部のサービス |
-| DAO | `domain/repository/dao/` | `repository/dao/<用途>/` | `XxxDao` / `XxxDaoImpl` | ファイル（JSON など）や DB |
+| DAO | `domain/repository/<用途>/dao/` | `repository/<用途>/dao/` | `XxxDao` / `XxxDaoImpl` | ファイル（Excel・JSON など）や DB への操作 |
 
-- `<提供元>` は API の提供元ごと、`<用途>` はデータの用途ごとのパッケージにする
-- DB へのアクセスもファイルと同じく DAO として `repository/dao/<用途>/` に置く
+- `<提供元>` は API の提供元ごと、`<用途>` はデータの用途ごとのパッケージにする（例: `excel`）
+- Excel のように実体へ読み書きするクラスは `XxxDao` / `XxxDaoImpl` に置く。セル値や処理結果などデータを中心に持つクラスは同じ用途の `dto/` に `XxxDto` として置く（例: `repository/excel/dao/` と `repository/excel/dto/`）
+- DB へのアクセスもファイルと同じく DAO として `repository/<用途>/dao/` に置く
 - 実装には `@Repository` を付ける
 
 ### サービスとロジック
@@ -176,7 +178,7 @@ flowchart LR
 - 呼ぶ側の層は、下の層に求めるインタフェースと受け渡しの型を、自層の種類ごとのパッケージに置く（モデルは `model/`、サービスは `service/`、ロジックは `logic/` など）
   - presentation: application に求めるサービス（`service/XxxService`）と設定・API 境界の型（`model/`、`dto/`）
   - application: domain に求めるロジック（`logic/XxxLogic`）と業務モデル（`model/`）
-  - domain: repository に求める外部 API（`repository/api/XxxApi`）と DAO（`repository/dao/XxxDao`）と DTO（`dto/`）
+  - domain: repository に求める外部 API（`repository/api/XxxApi`）と DAO（`repository/<用途>/dao/XxxDao`）と DTO（`dto/`）
 - 呼ばれる側の層は、すぐ上の層のインタフェースを `impl/` で実装する（例: `application/service/impl/XxxServiceImpl` は `presentation/service/XxxService` を実装する）
 - 依存する側（下の層）が何を参照するかは制御しない。下の層は、すぐ上の層のどのクラス（`impl/` を含む）を参照してもよい。制限するのは層の向きと飛び越しだけとする
 - 下の層を差し替えるときは、上の層のインタフェースを実装した別の `impl/` を用意する。上の層のコードは変更しない
@@ -474,10 +476,17 @@ public DefaultMinutesDto load() {
 
 ### アクセス修飾子
 
-- 外部に公開しないもの、サブクラスも使わないもの（フィールド・メソッド・コンストラクタ・入れ子クラス）は `private` にする
+- 外部に公開しないもの、サブクラスも使わないもの（フィールド・メソッド・コンストラクタ）は `private` にする
 - 修飾子なし（パッケージプライベート）は原則として禁止する。例外として、enum のコンストラクタは言語仕様で暗黙に private なので修飾子を付けない
 - テストから呼び出すためだけにパッケージプライベートにしない。テストでは `kmg.core.infrastructure.model.impl.KmgReflectionModelImpl`（標準のリフレクションのラッパ）で private のメソッド・フィールドにアクセスする
 - 例外: JUnit の `@TempDir` フィールドなど、フレームワークの制約で `private` にできないもの。インタフェースのメソッドは暗黙的に `public` なので修飾子を付けなくてよい
+
+### 内部クラス（入れ子クラス）の禁止
+
+- `src/main/java` では内部クラス（非 static の内部クラス、static な入れ子クラス、ローカルクラス、匿名クラス）を作らない
+- 補助型が必要なら、同じパッケージ（または役割に合うパッケージ）のトップレベル `class` に切り出す
+- 理由: 入れ子だと参照・デバッグ・テスト・カバレッジの単位が親クラスに埋もれ、依存と公開境界が分かりにくくなる
+- `src/test/java` のテスト専用ヘルパはこの制限の対象外とする
 
 ### record の禁止
 
@@ -857,14 +866,14 @@ public class SampleClass {
 
 - [ ] パッケージ構成ルール（機能パッケージ + 5 層）の順守
 - [ ] サービス（一連の流れ。`service/`）とロジック（個々の処理。`logic/`、サービスを呼ばない）の区分の順守
-- [ ] データ系の型（`model/`、`dto/`、`types/`）と、データアクセス（外部 API は `api/<提供元>/`、ファイル・DB は `dao/<用途>/`）の置き場所の順守。値の種類は `KmgCmnTypes`、メッセージは `KmgFundCmn*MsgTypes` を実装していること。列挙型は予約語の `NONE` を先頭に持つこと
+- [ ] データ系の型（`model/`、`dto/`、`types/`）と、データアクセス（外部 API は `api/<提供元>/`、ファイル・DB・Excel 操作は `<用途>/dao/`、用途内のデータは `<用途>/dto/`）の置き場所の順守。値の種類は `KmgCmnTypes`、メッセージは `KmgFundCmn*MsgTypes` を実装していること。列挙型は予約語の `NONE` を先頭に持つこと
 - [ ] 層間のルール（依存性逆転：依存はすぐ上の層だけ、飛び越し・処理の流れと同じ向きの参照なし、データ・設定値は呼ぶ側の層で自層の型に変換）の順守（`ArchitectureTest` 導入後はそれが通ること）
 - [ ] 下の層を差し替える場合、上の層のインタフェースを実装した `impl/` を追加し、上の層のコードを変更していないこと
 - [ ] DI のルール（Bean として登録、コンストラクタで依存を受け `private final` に代入する、コンストラクタが1つのときは `@Autowired` を付けない、2つ以上あるときは使うコンストラクタにだけ付ける、フィールドには `@Autowired` を付けない、共通の情報は `initialize` でフィールドに保持し状態を持つ Bean は prototype、メソッドごとの対象は引数）の順守
 - [ ] 後方互換の確認（破壊的変更時は移行方針）
 - [ ] テストの追加 / 更新（命名・実装順序・検証方法を含む）
 - [ ] `mvn test` で JaCoCo カバレッジ 100% を維持
-- [ ] コーディングルール（戻り値 `result`、`result` は戻り値以外に使わない、読まれない初期代入は書かない、ローカル変数は直前・最小スコープで未使用初期化なし（`result` は先頭）、不要な `Integer.valueOf(int)` は書かない、早期リターン、処理コメント、`record` 禁止、実行時の文字列結合は `KmgString.concat`、文字列・コレクションの空判定は `KmgString` / `KmgListUtils` / `KmgMapUtils` / `KmgArrayUtils`、日付・日時は対応 API があるときだけ `KmgLocalDateUtils` / `KmgLocalDateTimeUtils`、生成時の初期化はコンストラクタまたは static 初期化子、共通の情報は `initialize`）の順守
+- [ ] コーディングルール（戻り値 `result`、`result` は戻り値以外に使わない、読まれない初期代入は書かない、ローカル変数は直前・最小スコープで未使用初期化なし（`result` は先頭）、不要な `Integer.valueOf(int)` は書かない、早期リターン、処理コメント、`record` 禁止、`src/main/java` で内部クラス禁止、実行時の文字列結合は `KmgString.concat`、文字列・コレクションの空判定は `KmgString` / `KmgListUtils` / `KmgMapUtils` / `KmgArrayUtils`、日付・日時は対応 API があるときだけ `KmgLocalDateUtils` / `KmgLocalDateTimeUtils`、生成時の初期化はコンストラクタまたは static 初期化子、共通の情報は `initialize`）の順守
 - [ ] アクセス修飾子の順守（公開しないものは `private`、修飾子なしは原則禁止）
 - [ ] Javadoc の追加 / 更新（`{@inheritDoc}` は使わない。パッケージ変更時は `@since` を新バージョンにする）
 - [ ] フロントエンドを変更した場合、[frontend/AGENTS.md](./frontend/AGENTS.md) のチェックリストと `npm run lint` / `mvn package`（静的エクスポート）の成功
@@ -886,6 +895,7 @@ public class SampleClass {
 - フロントエンドから Spring Boot の URL（`http://localhost:8080` など）を直接指定すること
 - 静的エクスポートで使えない Next.js のサーバー機能を使うこと
 - `record` を使うこと（ブレークポイントを設定できずデバッグ・トレースの妨げになるため。通常の `class` とゲッターで実装する）
+- `src/main/java` で内部クラス（非 static・static 入れ子・ローカル・匿名）を作ること（トップレベル `class` に切り出す）
 - Javadoc に `{@inheritDoc}` を使うこと。オーバーライドしたメソッドにも説明と必須タグを書く
 - 外部に公開しないメンバーを修飾子なし（パッケージプライベート）にすること（テストのためだけに公開範囲を広げない）
 - 深いネストのままガード節を使わずに実装すること

@@ -1,4 +1,4 @@
-package kmg.sn.sn002.diaryformat.repository.dao.excel;
+package kmg.sn.sn002.diaryformat.repository.excel.dao;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.ss.util.CellReference;
 import org.springframework.stereotype.Repository;
 
 import kmg.core.infrastructure.type.KmgString;
@@ -29,7 +31,9 @@ import kmg.core.infrastructure.utils.KmgListUtils;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diaryformat.domain.logic.DiaryFormatHeaderRules;
-import kmg.sn.sn002.diaryformat.domain.repository.dao.DiaryFormatExcelDao;
+import kmg.sn.sn002.diaryformat.domain.repository.excel.dao.DiaryFormatExcelDao;
+import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatAlignOutcomeDto;
+import kmg.sn.sn002.diaryformat.repository.excel.dto.DiaryFormatCellSnapshotDto;
 
 /**
  * フォーマット揃え用 Excel DAO の実装
@@ -42,78 +46,6 @@ import kmg.sn.sn002.diaryformat.domain.repository.dao.DiaryFormatExcelDao;
  */
 @Repository
 public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
-
-    /**
-     * 1 ファイル処理の戻り値
-     *
-     * @author KenichiroArai
-     *
-     * @since 0.1.0
-     *
-     * @version 0.1.0
-     */
-    private static final class AlignOutcome {
-
-        /**
-         * 状態
-         *
-         * @since 0.1.0
-         */
-        private final String status;
-
-        /**
-         * メッセージ
-         *
-         * @since 0.1.0
-         */
-        private final String message;
-
-        /**
-         * コンストラクタ
-         *
-         * @since 0.1.0
-         *
-         * @param status
-         *                状態
-         * @param message
-         *                メッセージ
-         */
-        private AlignOutcome(final String status, final String message) {
-
-            this.status = status;
-            this.message = message;
-
-        }
-
-        /**
-         * メッセージを返す。
-         *
-         * @since 0.1.0
-         *
-         * @return メッセージ
-         */
-        private String message() {
-
-            final String result = this.message;
-            return result;
-
-        }
-
-        /**
-         * 状態を返す。
-         *
-         * @since 0.1.0
-         *
-         * @return 状態
-         */
-        private String status() {
-
-            final String result = this.status;
-            return result;
-
-        }
-
-    }
 
     /**
      * 正当な Excel でも styles.xml などが高圧縮になり、既定の Zip bomb 判定に掛かることがある。
@@ -156,6 +88,55 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      * @since 0.1.0
      */
     private static final String STATUS_SUCCESS = "success"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 番号
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_NUMBER = "番号"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 開始
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_START = "開始"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 終了
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_END = "終了"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 時間
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_DURATION = "時間"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: カテゴリ
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_CATEGORY = "カテゴリ"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 連番
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_SEQUENCE = "連番"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 内容
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_CONTENT = "内容"; //$NON-NLS-1$
 
     static {
 
@@ -267,9 +248,9 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
         try {
 
-            final AlignOutcome                  outcome = this.processWorkbook(absolutePath, targetHeaders, dryRun);
+            final DiaryFormatAlignOutcomeDto    outcome = this.processWorkbook(absolutePath, targetHeaders, dryRun);
             final DiaryFormatAlignFileResultDto result  = new DiaryFormatAlignFileResultDto(relativePath,
-                outcome.status(), outcome.message());
+                outcome.getStatus(), outcome.getMessage());
             return result;
 
         } catch (final Exception caught) {
@@ -347,6 +328,88 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
         }
 
         return result;
+
+    }
+
+    /**
+     * スナップショットをセルへ書き戻す。
+     *
+     * @since 0.1.0
+     *
+     * @param snapshot
+     *                 スナップショット
+     * @param target
+     *                 書き込み先
+     */
+    private void applyCellSnapshot(final DiaryFormatCellSnapshotDto snapshot, final Cell target) {
+
+        if (snapshot == null) {
+
+            // 無い場合
+
+            // 空白
+            target.setBlank();
+            return;
+
+        }
+
+        final CellType type = snapshot.getType();
+
+        if (type == null) {
+
+            // 型が無い場合
+
+            // 空白
+            target.setBlank();
+            return;
+
+        }
+
+        switch (type) {
+
+            case BLANK -> {
+
+                target.setBlank();
+
+            }
+
+            case BOOLEAN -> {
+
+                target.setCellValue(snapshot.getBooleanValue());
+
+            }
+
+            case NUMERIC -> {
+
+                target.setCellValue(snapshot.getNumericValue());
+
+            }
+
+            case STRING -> {
+
+                target.setCellValue(snapshot.getStringValue());
+
+            }
+
+            case FORMULA -> {
+
+                target.setCellFormula(snapshot.getFormula());
+
+            }
+
+            case ERROR -> {
+
+                target.setCellErrorValue(snapshot.getErrorValue());
+
+            }
+
+            default -> {
+
+                target.setBlank();
+
+            }
+
+        }
 
     }
 
@@ -439,10 +502,11 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      *
      * @return 処理結果
      */
-    private AlignOutcome buildOutcome(final boolean anyChange, final List<String> changeNotes, final boolean dryRun) {
+    private DiaryFormatAlignOutcomeDto buildOutcome(final boolean anyChange, final List<String> changeNotes,
+        final boolean dryRun) {
 
-        final AlignOutcome result;
-        final String       noteText = String.join("; ", changeNotes); //$NON-NLS-1$
+        final DiaryFormatAlignOutcomeDto result;
+        final String                     noteText = String.join("; ", changeNotes); //$NON-NLS-1$
 
         /* dry-run か */
         if (dryRun) {
@@ -451,12 +515,12 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
             if (anyChange) {
 
                 // 計画
-                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_PLANNED, noteText);
+                result = new DiaryFormatAlignOutcomeDto(DiaryFormatExcelDaoImpl.STATUS_PLANNED, noteText);
 
             } else {
 
                 // スキップ
-                result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
+                result = new DiaryFormatAlignOutcomeDto(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
 
             }
 
@@ -464,12 +528,12 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
         if (anyChange) {
 
             // 成功
-            result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SUCCESS, noteText);
+            result = new DiaryFormatAlignOutcomeDto(DiaryFormatExcelDaoImpl.STATUS_SUCCESS, noteText);
 
         } else {
 
             // スキップ
-            result = new AlignOutcome(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
+            result = new DiaryFormatAlignOutcomeDto(DiaryFormatExcelDaoImpl.STATUS_SKIPPED, "変更なし"); //$NON-NLS-1$
 
         }
 
@@ -556,6 +620,36 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
+     * ワークブックを静かに閉じる。
+     *
+     * @since 0.1.0
+     *
+     * @param workbook
+     *                 ワークブック
+     */
+    private void closeWorkbookQuietly(final Workbook workbook) {
+
+        if (workbook == null) {
+
+            // 無い場合
+
+            // 何もしない
+            return;
+
+        }
+
+        try {
+
+            workbook.close();
+
+        } catch (final Exception ignored) {
+
+            // クローズ失敗は握りつぶす
+        }
+
+    }
+
+    /**
      * セル値をコピーする。
      *
      * @since 0.1.0
@@ -567,63 +661,118 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      */
     private void copyCellValue(final Cell source, final Cell target) {
 
-        final CellType type = source.getCellType();
+        // スナップショット経由で書き戻す
+        this.applyCellSnapshot(this.snapshotCell(source), target);
 
-        if (type == null) {
+    }
 
-            // 型が無い場合
+    /**
+     * データ行に入れる時間・連番の数式を補完する。
+     *
+     * @since 0.1.0
+     *
+     * @param row
+     *                           行
+     * @param excelRow
+     *                           Excel 行番号（1 始まり）
+     * @param targetHeaders
+     *                           目標ヘッダ
+     * @param sourceByNormalized
+     *                           ソース列マップ
+     * @param rowSnapshot
+     *                           行スナップショット
+     */
+    private void fillGeneratedRowFormulas(final Row row, final int excelRow, final List<String> targetHeaders,
+        final Map<String, Integer> sourceByNormalized, final Map<Integer, DiaryFormatCellSnapshotDto> rowSnapshot) {
 
-            // 空白
-            target.setBlank();
+        /* データ行として扱うか */
+        if (!this.hasDiaryDataInSnapshot(sourceByNormalized, rowSnapshot)) {
+
+            // データが無い場合
+
+            // 数式を入れない
             return;
 
         }
 
-        switch (type) {
+        final int durationCol = this.findTargetColumnIndex(targetHeaders, DiaryFormatExcelDaoImpl.LABEL_DURATION);
+        final int sequenceCol = this.findTargetColumnIndex(targetHeaders, DiaryFormatExcelDaoImpl.LABEL_SEQUENCE);
+        final int startCol    = this.findTargetColumnIndex(targetHeaders, DiaryFormatExcelDaoImpl.LABEL_START);
+        final int endCol      = this.findTargetColumnIndex(targetHeaders, DiaryFormatExcelDaoImpl.LABEL_END);
+        final int categoryCol = this.findTargetColumnIndex(targetHeaders, DiaryFormatExcelDaoImpl.LABEL_CATEGORY);
 
-            case BLANK -> {
+        /* 時間列 */
+        if ((durationCol >= 0) && (startCol >= 0) && (endCol >= 0)
+            && this.shouldGenerateRowFormula(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_DURATION)) {
 
-                target.setBlank();
+            // 時間数式を入れる
+            final String startLetter = CellReference.convertNumToColString(startCol);
+            final String endLetter   = CellReference.convertNumToColString(endCol);
+            final String formula     = KmgString.concat("IF(", endLetter, String.valueOf(excelRow), "<>\"\",",                            //$NON-NLS-1$ //$NON-NLS-2$
+                endLetter, String.valueOf(excelRow), "-", startLetter, String.valueOf(excelRow), ",0)");                                  //$NON-NLS-1$ //$NON-NLS-2$
+            this.setCellFormula(this.getOrCreateCell(row, durationCol), formula);
+
+        }
+
+        /* 連番列 */
+        if ((sequenceCol >= 0) && (categoryCol >= 0)
+            && this.shouldGenerateRowFormula(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_SEQUENCE)) {
+
+            // 連番数式を入れる
+            final String categoryLetter = CellReference.convertNumToColString(categoryCol);
+            final String formula        = KmgString.concat("COUNTIF(", categoryLetter, "$2:", categoryLetter,                            //$NON-NLS-1$ //$NON-NLS-2$
+                String.valueOf(excelRow), ",", categoryLetter, String.valueOf(excelRow), ")");                                           //$NON-NLS-1$ //$NON-NLS-2$
+            this.setCellFormula(this.getOrCreateCell(row, sequenceCol), formula);
+
+        }
+
+    }
+
+    /**
+     * 目標ヘッダ内の正規化ラベル位置を返す。
+     *
+     * @since 0.1.0
+     *
+     * @param targetHeaders
+     *                      目標ヘッダ
+     * @param normalized
+     *                      正規化ラベル
+     *
+     * @return 列番号。無ければ -1
+     */
+    private int findTargetColumnIndex(final List<String> targetHeaders, final String normalized) {
+
+        int result = -1;
+
+        for (int colIndex = 0; colIndex < targetHeaders.size(); colIndex++) {
+
+            final String header = targetHeaders.get(colIndex);
+
+            /* 数式ヘッダは位置解決の対象外 */
+            if (this.headerRules.isFormulaHeader(header)) {
+
+                // 数式ヘッダの場合
+
+                // 飛ばす
+                continue;
 
             }
 
-            case BOOLEAN -> {
+            final String label = this.headerRules.normalizeLabel(header);
 
-                target.setCellValue(source.getBooleanCellValue());
+            if (KmgString.equals(label, normalized)) {
 
-            }
+                // 一致する場合
 
-            case NUMERIC -> {
-
-                target.setCellValue(source.getNumericCellValue());
-
-            }
-
-            case STRING -> {
-
-                target.setCellValue(source.getStringCellValue());
-
-            }
-
-            case FORMULA -> {
-
-                target.setCellFormula(source.getCellFormula());
-
-            }
-
-            case ERROR -> {
-
-                target.setCellErrorValue(source.getErrorCellValue());
-
-            }
-
-            default -> {
-
-                target.setBlank();
+                // 位置を返す
+                result = colIndex;
+                break;
 
             }
 
         }
+
+        return result;
 
     }
 
@@ -660,6 +809,30 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
         }
 
+        return result;
+
+    }
+
+    /**
+     * スナップショット上で日記データ行か。
+     *
+     * @since 0.1.0
+     *
+     * @param sourceByNormalized
+     *                           ソース列マップ
+     * @param rowSnapshot
+     *                           行スナップショット
+     *
+     * @return 番号・開始・終了・内容のいずれかが非空なら true
+     */
+    private boolean hasDiaryDataInSnapshot(final Map<String, Integer> sourceByNormalized,
+        final Map<Integer, DiaryFormatCellSnapshotDto> rowSnapshot) {
+
+        final boolean result
+            = this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_NUMBER)
+                || this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_START)
+                || this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_END)
+                || this.isSnapshotLabelNonBlank(sourceByNormalized, rowSnapshot, DiaryFormatExcelDaoImpl.LABEL_CONTENT);
         return result;
 
     }
@@ -765,6 +938,45 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
+     * スナップショット上のラベル列が非空か。
+     *
+     * @since 0.1.0
+     *
+     * @param sourceByNormalized
+     *                           ソース列マップ
+     * @param rowSnapshot
+     *                           行スナップショット
+     * @param normalized
+     *                           正規化ラベル
+     *
+     * @return 非空なら true
+     */
+    private boolean isSnapshotLabelNonBlank(final Map<String, Integer> sourceByNormalized,
+        final Map<Integer, DiaryFormatCellSnapshotDto> rowSnapshot, final String normalized) {
+
+        final boolean result;
+        final Integer sourceCol = sourceByNormalized.get(normalized);
+
+        if (sourceCol == null) {
+
+            // 列が無い場合
+
+            // 空
+            result = false;
+
+        } else {
+
+            // 列がある場合
+            final DiaryFormatCellSnapshotDto snapshot = rowSnapshot.get(sourceCol);
+            result = (snapshot != null) && !snapshot.isBlankLike();
+
+        }
+
+        return result;
+
+    }
+
+    /**
      * ワークブックを開いて揃える。
      *
      * @since 0.1.0
@@ -781,25 +993,23 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
      * @throws Exception
      *                   処理失敗
      */
-    private AlignOutcome processWorkbook(final Path absolutePath, final List<String> targetHeaders,
+    private DiaryFormatAlignOutcomeDto processWorkbook(final Path absolutePath, final List<String> targetHeaders,
         final boolean dryRun) throws Exception {
 
-        final AlignOutcome result;
-        final List<String> changeNotes = new ArrayList<>();
-        boolean            anyChange   = false;
+        final DiaryFormatAlignOutcomeDto result;
+        final List<String>               changeNotes = new ArrayList<>();
+        Workbook                         workbook    = null;
 
-        final Workbook workbook;
+        try {
 
-        // xlsx / xlsm など（読み込み後はメモリ上のブックのみ扱う）
-        try (InputStream inputStream = Files.newInputStream(absolutePath)) {
+            // xlsx / xlsm など（読み込み後はメモリ上のブックのみ扱う）
+            try (InputStream inputStream = Files.newInputStream(absolutePath)) {
 
-            workbook = WorkbookFactory.create(inputStream);
+                workbook = WorkbookFactory.create(inputStream);
 
-        }
+            }
 
-        try (Workbook workbookToClose = workbook) {
-
-            anyChange = this.alignSheets(workbookToClose, targetHeaders, changeNotes);
+            final boolean anyChange = this.alignSheets(workbook, targetHeaders, changeNotes);
 
             /* dry-run か */
             if (dryRun) {
@@ -826,11 +1036,15 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
             // 保存する
             try (FileOutputStream outputStream = new FileOutputStream(absolutePath.toFile())) {
 
-                workbookToClose.write(outputStream);
+                workbook.write(outputStream);
 
             }
 
             result = this.buildOutcome(true, changeNotes, false);
+
+        } finally {
+
+            this.closeWorkbookQuietly(workbook);
 
         }
 
@@ -924,6 +1138,9 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
             }
 
+            /* 書き込み前に行をスナップショットする */
+            final Map<Integer, DiaryFormatCellSnapshotDto> rowSnapshot = this.snapshotRow(row);
+
             /* 目標列を埋める */
             for (int colIndex = 0; colIndex < targetWidth; colIndex++) {
 
@@ -954,7 +1171,7 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
                 } else {
 
-                    // ラベル列はソースからコピー
+                    // ラベル列はスナップショットからコピー
                     final String  normalized = this.headerRules.normalizeLabel(targetHeader);
                     final Integer sourceCol  = sourceByNormalized.get(normalized);
 
@@ -967,26 +1184,20 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
                     } else {
 
-                        // コピーする
-                        final Cell sourceCell = row.getCell(sourceCol);
-
-                        if (sourceCell == null) {
-
-                            // 無い場合
-
-                            // 空白
-                            cell.setBlank();
-
-                        } else {
-
-                            // 値をコピーする
-                            this.copyCellValue(sourceCell, cell);
-
-                        }
+                        // スナップショットから書き戻す
+                        this.applyCellSnapshot(rowSnapshot.get(sourceCol), cell);
 
                     }
 
                 }
+
+            }
+
+            /* データ行の時間・連番数式を補完する */
+            if (rowIndex > 0) {
+
+                // データ行の場合
+                this.fillGeneratedRowFormulas(row, rowIndex + 1, targetHeaders, sourceByNormalized, rowSnapshot);
 
             }
 
@@ -1044,6 +1255,135 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
         }
 
         cell.setCellFormula(formula);
+
+    }
+
+    /**
+     * 行数式を生成すべきか。
+     *
+     * @since 0.1.0
+     *
+     * @param sourceByNormalized
+     *                           ソース列マップ
+     * @param rowSnapshot
+     *                           行スナップショット
+     * @param normalized
+     *                           正規化ラベル
+     *
+     * @return 生成するなら true
+     */
+    private boolean shouldGenerateRowFormula(final Map<String, Integer> sourceByNormalized,
+        final Map<Integer, DiaryFormatCellSnapshotDto> rowSnapshot, final String normalized) {
+
+        final boolean result;
+        final Integer sourceCol = sourceByNormalized.get(normalized);
+
+        if (sourceCol == null) {
+
+            // ソースに列が無い場合
+
+            // 生成する
+            result = true;
+
+        } else {
+
+            // ソースにある場合は空のときだけ生成する
+            final DiaryFormatCellSnapshotDto snapshot = rowSnapshot.get(sourceCol);
+            result = (snapshot == null) || snapshot.isBlankLike();
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * セルをスナップショットする。
+     *
+     * @since 0.1.0
+     *
+     * @param cell
+     *             セル
+     *
+     * @return スナップショット。セルが無いときは null
+     */
+    private DiaryFormatCellSnapshotDto snapshotCell(final Cell cell) {
+
+        final DiaryFormatCellSnapshotDto result;
+
+        if (cell == null) {
+
+            // 無い場合
+            result = null;
+            return result;
+
+        }
+
+        final CellType type = cell.getCellType();
+
+        if (type == null) {
+
+            // 型が無い場合
+            result = null;
+            return result;
+
+        }
+
+        result = switch (type) {
+
+            case BOOLEAN ->
+                new DiaryFormatCellSnapshotDto(type, cell.getBooleanCellValue(), 0.0d, null, null, (byte) 0);
+            case NUMERIC ->
+                new DiaryFormatCellSnapshotDto(type, false, cell.getNumericCellValue(), null, null, (byte) 0);
+            case STRING  ->
+                new DiaryFormatCellSnapshotDto(type, false, 0.0d, cell.getStringCellValue(), null, (byte) 0);
+            case FORMULA -> new DiaryFormatCellSnapshotDto(type, false, 0.0d, null, cell.getCellFormula(), (byte) 0);
+            case ERROR   -> new DiaryFormatCellSnapshotDto(type, false, 0.0d, null, null, cell.getErrorCellValue());
+            case BLANK   -> new DiaryFormatCellSnapshotDto(type, false, 0.0d, null, null, (byte) 0);
+            default      -> null;
+
+        };
+
+        return result;
+
+    }
+
+    /**
+     * 行の全セルをスナップショットする。
+     *
+     * @since 0.1.0
+     *
+     * @param row
+     *            行
+     *
+     * @return 列番号 → スナップショット
+     */
+    private Map<Integer, DiaryFormatCellSnapshotDto> snapshotRow(final Row row) {
+
+        final Map<Integer, DiaryFormatCellSnapshotDto> result = new HashMap<>();
+        final short                                    last   = row.getLastCellNum();
+
+        if (last < 0) {
+
+            // セルが無い場合
+            return result;
+
+        }
+
+        for (int colIndex = 0; colIndex < last; colIndex++) {
+
+            final DiaryFormatCellSnapshotDto snapshot = this.snapshotCell(row.getCell(colIndex));
+
+            if (snapshot != null) {
+
+                // 値がある場合
+                result.put(colIndex, snapshot);
+
+            }
+
+        }
+
+        return result;
 
     }
 

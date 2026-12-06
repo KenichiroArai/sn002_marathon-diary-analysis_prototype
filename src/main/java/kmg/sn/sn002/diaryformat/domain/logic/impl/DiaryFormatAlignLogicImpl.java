@@ -12,7 +12,7 @@ import kmg.sn.sn002.diaryformat.application.logic.DiaryFormatAlignLogic;
 import kmg.sn.sn002.diaryformat.application.model.DiaryFormatAlignFileResultModel;
 import kmg.sn.sn002.diaryformat.application.model.DiaryFormatAlignResultModel;
 import kmg.sn.sn002.diaryformat.domain.dto.DiaryFormatAlignFileResultDto;
-import kmg.sn.sn002.diaryformat.domain.repository.dao.DiaryFormatExcelDao;
+import kmg.sn.sn002.diaryformat.domain.repository.excel.dao.DiaryFormatExcelDao;
 
 /**
  * フォーマット揃えロジックの実装

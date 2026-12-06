@@ -18,7 +18,7 @@ import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
 import kmg.sn.sn002.diary.application.types.DaySheetNamingTypes;
 import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
-import kmg.sn.sn002.diary.domain.repository.dao.DiaryExcelDao;
+import kmg.sn.sn002.diary.domain.repository.excel.dao.DiaryExcelDao;
 
 /**
  * フォーマットタイプ洗い出しロジックの実装
@@ -31,300 +31,6 @@ import kmg.sn.sn002.diary.domain.repository.dao.DiaryExcelDao;
  */
 @Component
 public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
-
-    /**
-     * 最新ファイルの候補
-     *
-     * @author KenichiroArai
-     *
-     * @since 0.1.0
-     *
-     * @version 0.1.0
-     */
-    private static final class LatestFileCandidate {
-
-        /**
-         * 相対パス
-         *
-         * @since 0.1.0
-         */
-        private String relativePath;
-
-        /**
-         * 年
-         *
-         * @since 0.1.0
-         */
-        private Integer year;
-
-        /**
-         * 指紋
-         *
-         * @since 0.1.0
-         */
-        private String fingerprint;
-
-        /**
-         * コンストラクタ
-         *
-         * @since 0.1.0
-         */
-        private LatestFileCandidate() {
-
-            this.relativePath = null;
-            this.year = null;
-            this.fingerprint = null;
-
-        }
-
-        /**
-         * 候補があるか。
-         *
-         * @since 0.1.0
-         *
-         * @return あるとき true
-         */
-        private boolean hasValue() {
-
-            final boolean result = this.relativePath != null;
-            return result;
-
-        }
-
-        /**
-         * より新しいファイルなら候補を更新する。
-         *
-         * @since 0.1.0
-         *
-         * @param relativePath
-         *                     相対パス
-         * @param year
-         *                     年
-         * @param fingerprint
-         *                     指紋
-         */
-        private void offer(final String relativePath, final Integer year, final String fingerprint) {
-
-            /* 初回か */
-            if (!this.hasValue()) {
-
-                // 初回の場合
-
-                // そのまま採用する
-                this.relativePath = relativePath;
-                this.year = year;
-                this.fingerprint = fingerprint;
-                return;
-
-            }
-
-            final int currentYear = this.year == null ? Integer.MIN_VALUE : this.year;
-            final int offeredYear = year == null ? Integer.MIN_VALUE : year;
-
-            /* 年が新しいか */
-            if (offeredYear > currentYear) {
-
-                // 年が新しい場合
-
-                // 置き換える
-                this.relativePath = relativePath;
-                this.year = year;
-                this.fingerprint = fingerprint;
-                return;
-
-            }
-
-            /* 年が古いか */
-            if (offeredYear < currentYear) {
-
-                // 年が古い場合
-
-                // 何もしない
-                return;
-
-            }
-
-            /* 同年でパスが後か */
-            if (relativePath.compareTo(this.relativePath) > 0) {
-
-                // パスが後の場合
-
-                // 置き換える
-                this.relativePath = relativePath;
-                this.year = year;
-                this.fingerprint = fingerprint;
-
-            }
-
-        }
-
-    }
-
-    /**
-     * タイプ指紋ごとの集計器
-     *
-     * @author KenichiroArai
-     *
-     * @since 0.1.0
-     *
-     * @version 0.1.0
-     */
-    private static final class TypeAccumulator {
-
-        /**
-         * ヘッダ
-         *
-         * @since 0.1.0
-         */
-        private final List<String> headers;
-
-        /**
-         * 命名パターン
-         *
-         * @since 0.1.0
-         */
-        private final DaySheetNamingTypes naming;
-
-        /**
-         * ファイル数
-         *
-         * @since 0.1.0
-         */
-        private int fileCount;
-
-        /**
-         * 年の最小
-         *
-         * @since 0.1.0
-         */
-        private Integer yearFrom;
-
-        /**
-         * 年の最大
-         *
-         * @since 0.1.0
-         */
-        private Integer yearTo;
-
-        /**
-         * 拡張子別件数
-         *
-         * @since 0.1.0
-         */
-        private final Map<String, Integer> extensions;
-
-        /**
-         * 所属ファイル（相対パス）
-         *
-         * @since 0.1.0
-         */
-        private final List<String> sampleFiles;
-
-        /**
-         * コンストラクタ
-         *
-         * @since 0.1.0
-         *
-         * @param headers
-         *                ヘッダ
-         * @param naming
-         *                命名パターン
-         */
-        private TypeAccumulator(final List<String> headers, final DaySheetNamingTypes naming) {
-
-            this.headers = new ArrayList<>(headers);
-            this.naming = naming;
-            this.fileCount = 0;
-            this.yearFrom = null;
-            this.yearTo = null;
-            this.extensions = new LinkedHashMap<>();
-            this.sampleFiles = new ArrayList<>();
-
-        }
-
-        /**
-         * 1 ファイルを加える。
-         *
-         * @since 0.1.0
-         *
-         * @param relativePath
-         *                     相対パス
-         * @param extension
-         *                     拡張子
-         * @param year
-         *                     年
-         */
-        private void add(final String relativePath, final String extension, final Integer year) {
-
-            this.fileCount++;
-
-            final Integer current = this.extensions.get(extension);
-
-            if (current == null) {
-
-                // 初出の場合
-
-                // 1 件
-                this.extensions.put(extension, 1);
-
-            } else {
-
-                // 既存の場合
-
-                // 加算する
-                this.extensions.put(extension, current.intValue() + 1);
-
-            }
-
-            // 所属ファイル一覧に加える
-            this.sampleFiles.add(relativePath);
-
-            if (year != null) {
-
-                // 年がある場合
-
-                // 最小・最大を更新する
-                if ((this.yearFrom == null) || (year.intValue() < this.yearFrom.intValue())) {
-
-                    // 最小更新の場合
-
-                    // 置き換える
-                    this.yearFrom = year;
-
-                }
-
-                if ((this.yearTo == null) || (year.intValue() > this.yearTo.intValue())) {
-
-                    // 最大更新の場合
-
-                    // 置き換える
-                    this.yearTo = year;
-
-                }
-
-            }
-
-        }
-
-        /**
-         * グループモデルへ変換する。
-         *
-         * @since 0.1.0
-         *
-         * @param id
-         *           タイプ ID
-         *
-         * @return グループ
-         */
-        private DiaryTypeGroupModel toGroup(final String id) {
-
-            final DiaryTypeGroupModel result = new DiaryTypeGroupModel(id, this.naming, this.headers, this.fileCount,
-                this.yearFrom, this.yearTo, this.extensions, this.sampleFiles);
-            return result;
-
-        }
-
-    }
 
     /**
      * Excel DAO
@@ -373,8 +79,9 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
      * @param latest
      *                     最新ファイル候補
      */
-    private void accumulateFile(final Path rootDir, final Path file, final Map<String, TypeAccumulator> accumulators,
-        final List<DiaryTypeErrorModel> errors, final LatestFileCandidate latest) {
+    private void accumulateFile(final Path rootDir, final Path file,
+        final Map<String, DiaryTypeAccumulator> accumulators, final List<DiaryTypeErrorModel> errors,
+        final DiaryTypeLatestFileCandidate latest) {
 
         final String relativeFallback = rootDir.relativize(file).toString().replace('\\', '/');
 
@@ -399,14 +106,14 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
             final String       fingerprint = this.classifyLogic.createFingerprint(headers, naming);
             final Integer      year        = this.classifyLogic.extractYear(model.getRelativePath());
 
-            TypeAccumulator accumulator = accumulators.get(fingerprint);
+            DiaryTypeAccumulator accumulator = accumulators.get(fingerprint);
 
             if (accumulator == null) {
 
                 // 初出の場合
 
                 // 新しい集計を作る
-                accumulator = new TypeAccumulator(headers, naming);
+                accumulator = new DiaryTypeAccumulator(headers, naming);
                 accumulators.put(fingerprint, accumulator);
 
             }
@@ -467,11 +174,11 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
     @Override
     public DiaryTypeSurveyModel survey(final Path rootDir) {
 
-        final DiaryTypeSurveyModel         result;
-        final String                       rootDirText  = rootDir.toString();
-        final List<DiaryTypeErrorModel>    errors       = new ArrayList<>();
-        final Map<String, TypeAccumulator> accumulators = new LinkedHashMap<>();
-        final LatestFileCandidate          latest       = new LatestFileCandidate();
+        final DiaryTypeSurveyModel              result;
+        final String                            rootDirText  = rootDir.toString();
+        final List<DiaryTypeErrorModel>         errors       = new ArrayList<>();
+        final Map<String, DiaryTypeAccumulator> accumulators = new LinkedHashMap<>();
+        final DiaryTypeLatestFileCandidate      latest       = new DiaryTypeLatestFileCandidate();
 
         final List<Path> files;
 
@@ -517,8 +224,8 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
      *
      * @return 基準。無いときは null
      */
-    private DiaryTypeBaselineModel toBaseline(final Map<String, TypeAccumulator> accumulators,
-        final LatestFileCandidate latest, final List<DiaryTypeGroupModel> types) {
+    private DiaryTypeBaselineModel toBaseline(final Map<String, DiaryTypeAccumulator> accumulators,
+        final DiaryTypeLatestFileCandidate latest, final List<DiaryTypeGroupModel> types) {
 
         final DiaryTypeBaselineModel result;
 
@@ -534,9 +241,9 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
         }
 
         final List<String> fingerprints = new ArrayList<>(accumulators.keySet());
-        final int          typeIndex    = fingerprints.indexOf(latest.fingerprint);
+        final int          typeIndex    = fingerprints.indexOf(latest.getFingerprint());
         final String       typeId       = types.get(typeIndex).getId();
-        result = new DiaryTypeBaselineModel(latest.relativePath, latest.year, typeId);
+        result = new DiaryTypeBaselineModel(latest.getRelativePath(), latest.getYear(), typeId);
         return result;
 
     }
@@ -551,12 +258,12 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
      *
      * @return タイプ一覧
      */
-    private List<DiaryTypeGroupModel> toGroups(final Map<String, TypeAccumulator> accumulators) {
+    private List<DiaryTypeGroupModel> toGroups(final Map<String, DiaryTypeAccumulator> accumulators) {
 
         final List<DiaryTypeGroupModel> result = new ArrayList<>();
         int                             index  = 1;
 
-        for (final TypeAccumulator accumulator : accumulators.values()) {
+        for (final DiaryTypeAccumulator accumulator : accumulators.values()) {
 
             final String id = "T" + index; //$NON-NLS-1$
             result.add(accumulator.toGroup(id));

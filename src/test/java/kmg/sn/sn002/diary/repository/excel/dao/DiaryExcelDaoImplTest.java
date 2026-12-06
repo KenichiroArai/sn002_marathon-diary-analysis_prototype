@@ -1,4 +1,4 @@
-package kmg.sn.sn002.diary.repository.dao.excel;
+package kmg.sn.sn002.diary.repository.excel.dao;
 
 import java.io.OutputStream;
 import java.nio.file.Files;
