@@ -38,9 +38,47 @@ public class DiaryPropertiesModelTest {
     public void testConstructor_normalBlank() {
 
         /* 検証の実施 */
-        Assertions.assertNull(new DiaryPropertiesModel(null).getRootDir());
-        Assertions.assertEquals("", new DiaryPropertiesModel(null).getRootDirText());
-        Assertions.assertNull(new DiaryPropertiesModel("  ").getRootDir());
+        Assertions.assertNull(new DiaryPropertiesModel(null, 0).getRootDir());
+        Assertions.assertEquals("", new DiaryPropertiesModel(null, 0).getRootDirText());
+        Assertions.assertNull(new DiaryPropertiesModel("  ", 0).getRootDir());
+
+    }
+
+    /**
+     * コンストラクタのテスト - 正常系:並列度の正値
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testConstructor_normalParallelismPositive() {
+
+        /* 準備 */
+        final DiaryPropertiesModel testTarget = new DiaryPropertiesModel("D:/diary", 4);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(4, testTarget.getParallelism());
+        Assertions.assertEquals(4, testTarget.getParallelismSetting());
+
+    }
+
+    /**
+     * コンストラクタのテスト - 正常系:並列度 0 以下は CPU 数
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testConstructor_normalParallelismFallback() {
+
+        /* 準備 */
+        final DiaryPropertiesModel zero     = new DiaryPropertiesModel("D:/diary", 0);
+        final DiaryPropertiesModel negative = new DiaryPropertiesModel("D:/diary", -3);
+        final int                  expected = Math.max(1, Runtime.getRuntime().availableProcessors());
+
+        /* 検証の実施 */
+        Assertions.assertEquals(0, zero.getParallelismSetting());
+        Assertions.assertEquals(expected, zero.getParallelism());
+        Assertions.assertEquals(-3, negative.getParallelismSetting());
+        Assertions.assertEquals(expected, negative.getParallelism());
 
     }
 
@@ -58,7 +96,7 @@ public class DiaryPropertiesModelTest {
         /* 準備 */
 
         /* テスト対象の実行 */
-        final DiaryPropertiesModel testTarget = new DiaryPropertiesModel(expectedText);
+        final DiaryPropertiesModel testTarget = new DiaryPropertiesModel(expectedText, 0);
 
         /* 検証の実施 */
         Assertions.assertEquals(expectedText, testTarget.getRootDirText());

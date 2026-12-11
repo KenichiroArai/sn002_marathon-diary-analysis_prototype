@@ -48,6 +48,21 @@ public class DiaryTypeClassifyLogic {
     private static final Pattern NUMERIC_ONLY = Pattern.compile("^[-+]?[0-9]+(\\.[0-9]+)?([eE][-+]?[0-9]+)?$"); //$NON-NLS-1$
 
     /**
+     * VBA が合計時間の隣へ書く IFERROR(SUM(...), ...) を、基準タイプの SUM(D:D) へ寄せる
+     *
+     * @since 0.1.0
+     */
+    private static final Pattern IFERROR_SUM_FORMULA = Pattern
+        .compile("^IFERROR\\s*\\(\\s*SUM\\s*\\([^)]*\\)\\s*,.*\\)$", Pattern.CASE_INSENSITIVE); //$NON-NLS-1$
+
+    /**
+     * 合計時間隣の数式ヘッダ（正規化後）
+     *
+     * @since 0.1.0
+     */
+    private static final String CANONICAL_SUM_HEADER = "SUM(D:D)"; //$NON-NLS-1$
+
+    /**
      * デフォルトコンストラクタ
      *
      * @since 0.1.0
@@ -55,6 +70,73 @@ public class DiaryTypeClassifyLogic {
     public DiaryTypeClassifyLogic() {
 
         // 処理なし
+    }
+
+    /**
+     * 数式ヘッダをタイプ指紋用に正規化する。
+     * <p>
+     * VBA の {@code IFERROR(SUM(D2:Dn),0)} は Java 揃えの {@code SUM(D:D)} と同じ列とみなす。
+     * </p>
+     *
+     * @since 0.1.0
+     *
+     * @param formula
+     *                数式（先頭の {@code =} はあってもよい）
+     *
+     * @return 正規化後。空なら空文字
+     */
+    public String canonicalizeFormulaHeader(final String formula) {
+
+        final String result;
+
+        /* 空か */
+        if (formula == null) {
+
+            // null の場合
+
+            // 空
+            result = ""; //$NON-NLS-1$
+            return result;
+
+        }
+
+        String trimmed = formula.trim();
+
+        if (trimmed.startsWith("=")) { //$NON-NLS-1$
+
+            // 先頭の = を除く
+            trimmed = trimmed.substring(1).trim();
+
+        }
+
+        final boolean blank = trimmed.isEmpty();
+
+        if (blank) {
+
+            // 空の場合
+
+            // 空
+            result = ""; //$NON-NLS-1$
+            return result;
+
+        }
+
+        final Matcher iferrorSum = DiaryTypeClassifyLogic.IFERROR_SUM_FORMULA.matcher(trimmed);
+
+        if (iferrorSum.matches()) {
+
+            // VBA の合計時間隣数式
+            result = DiaryTypeClassifyLogic.CANONICAL_SUM_HEADER;
+
+        } else {
+
+            // そのまま
+            result = trimmed;
+
+        }
+
+        return result;
+
     }
 
     /**

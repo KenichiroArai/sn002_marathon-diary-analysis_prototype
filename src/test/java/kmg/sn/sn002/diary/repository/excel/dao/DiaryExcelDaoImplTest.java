@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -121,6 +122,144 @@ public class DiaryExcelDaoImplTest {
 
         /* 検証の実施 */
         Assertions.assertEquals(List.of("合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)"), dto.getRawHeaders());
+
+    }
+
+    /**
+     * read のテスト - 正常系:IFERROR(SUM) は SUM(D:D) に正規化する
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalIferrorSumFormulaHeader(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path yearDir = tempDir.resolve("2006年");
+        Files.createDirectories(yearDir);
+        final Path excel = yearDir.resolve("マラソン日記_2006年07月.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet = workbook.createSheet("1");
+            final var row   = sheet.createRow(0);
+            row.createCell(0).setCellValue("合計時間");
+            row.createCell(1).setCellFormula("IFERROR(SUM(D2:D2),0)");
+            row.createCell(2).setCellValue("合計数");
+            row.createCell(3).setCellFormula("COUNT(A:A)");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of("合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)"), dto.getRawHeaders());
+
+    }
+
+    /**
+     * read のテスト - 正常系:数式の文字列キャッシュをラベルとして読む
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalFormulaStringCacheLabel(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path yearDir = tempDir.resolve("2006年");
+        Files.createDirectories(yearDir);
+        final Path excel = yearDir.resolve("マラソン日記_2006年08月.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var          sheet = workbook.createSheet("1");
+            final var          row   = sheet.createRow(0);
+            final XSSFCell     cell  = (XSSFCell) row.createCell(0);
+            cell.setCellFormula("SUM(D:D)");
+            cell.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
+            cell.getCTCell().setV("合計数");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of("合計数"), dto.getRawHeaders());
+
+    }
+
+    /**
+     * read のテスト - 正常系:文字列キャッシュが空なら数式へフォールバック
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalFormulaEmptyStringCacheFallsBack(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path yearDir = tempDir.resolve("2006年");
+        Files.createDirectories(yearDir);
+        final Path excel = yearDir.resolve("マラソン日記_2006年09月.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var      sheet = workbook.createSheet("1");
+            final var      row   = sheet.createRow(0);
+            final XSSFCell cell  = (XSSFCell) row.createCell(0);
+            cell.setCellFormula("IFERROR(SUM(D2:D2),0)");
+            cell.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
+            cell.getCTCell().setV("");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of("SUM(D:D)"), dto.getRawHeaders());
 
     }
 

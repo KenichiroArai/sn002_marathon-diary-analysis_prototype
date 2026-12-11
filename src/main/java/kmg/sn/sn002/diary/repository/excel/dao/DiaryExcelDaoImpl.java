@@ -57,13 +57,6 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
     private final DiaryTypeClassifyLogic classifyLogic;
 
     /**
-     * 表示用フォーマッタ
-     *
-     * @since 0.1.0
-     */
-    private final DataFormatter dataFormatter;
-
-    /**
      * コンストラクタ
      *
      * @since 0.1.0
@@ -74,7 +67,6 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
     public DiaryExcelDaoImpl(final DiaryTypeClassifyLogic classifyLogic) {
 
         this.classifyLogic = classifyLogic;
-        this.dataFormatter = new DataFormatter();
 
     }
 
@@ -195,8 +187,9 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
      */
     private List<String> readFirstRowLabels(final Sheet sheet) {
 
-        final List<String> result = new ArrayList<>();
-        final Row          row    = sheet.getRow(0);
+        final List<String>  result        = new ArrayList<>();
+        final DataFormatter dataFormatter = new DataFormatter();
+        final Row           row           = sheet.getRow(0);
 
         if (row == null) {
 
@@ -240,15 +233,15 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
                 // 数式の場合
 
-                // 指紋用に数式文字列を使う
-                text = cell.getCellFormula().trim();
+                // 文字列キャッシュ（合計数など）を優先し、無ければ数式を正規化する
+                text = this.readFormulaHeaderText(cell);
 
             } else {
 
                 // それ以外の場合
 
                 // 表示文字列を使う
-                text = this.dataFormatter.formatCellValue(cell).trim();
+                text = dataFormatter.formatCellValue(cell).trim();
 
             }
 
@@ -267,6 +260,45 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
         }
 
+        return result;
+
+    }
+
+    /**
+     * 数式ヘッダセルのラベルを返す。
+     * <p>
+     * 計算結果が文字列ならそれをラベルとみなす（合計数セルに数式が残っているケース）。 それ以外は数式文字列を正規化する。
+     * </p>
+     *
+     * @since 0.1.0
+     *
+     * @param cell
+     *             数式セル
+     *
+     * @return ラベル
+     */
+    private String readFormulaHeaderText(final Cell cell) {
+
+        final String result;
+
+        /* 文字列キャッシュがあるか */
+        if (cell.getCachedFormulaResultType() == CellType.STRING) {
+
+            final String cached = cell.getStringCellValue().trim();
+            final boolean blank = cached.isEmpty();
+
+            if (!blank) {
+
+                // 文字列ラベルがある場合
+                result = cached;
+                return result;
+
+            }
+
+        }
+
+        // 数式を正規化する
+        result = this.classifyLogic.canonicalizeFormulaHeader(cell.getCellFormula());
         return result;
 
     }

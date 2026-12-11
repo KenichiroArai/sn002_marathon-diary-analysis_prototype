@@ -32,11 +32,13 @@ public interface DiaryFormatAlignLogic {
      *                           目標列幅（空なら列幅は変更しない）
      * @param dryRun
      *                           適用せず計画だけか
+     * @param parallelism
+     *                           並列度（1 以上）
      *
      * @return 業務結果
      */
     DiaryFormatAlignResultModel align(Path rootDir, List<String> relativePaths, List<String> targetHeaders,
-        List<Integer> targetColumnWidths, boolean dryRun);
+        List<Integer> targetColumnWidths, boolean dryRun, int parallelism);
 
     /**
      * ルートディレクトリをバックアップする。

@@ -146,10 +146,12 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
         }
 
-        DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: 開始 rootDir={}", rootDir); //$NON-NLS-1$
+        final int parallelism = this.properties.getParallelism();
+        DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: 開始 rootDir={} parallelism={}", rootDir, //$NON-NLS-1$
+            Integer.valueOf(parallelism));
         final long startMillis = System.currentTimeMillis();
 
-        final DiaryTypeSurveyModel survey = this.surveyLogic.survey(rootDir);
+        final DiaryTypeSurveyModel survey = this.surveyLogic.survey(rootDir, parallelism);
         result = this.toResponse(survey);
 
         this.cachedResponse = result;

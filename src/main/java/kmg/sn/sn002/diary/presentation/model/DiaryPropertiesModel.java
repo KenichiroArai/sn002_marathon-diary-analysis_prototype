@@ -28,6 +28,13 @@ public class DiaryPropertiesModel {
      */
     private final String rootDir;
 
+    /**
+     * 並列度の設定値。0 以下は CPU 数を使う
+     *
+     * @since 0.1.0
+     */
+    private final int parallelism;
+
     /* 変換後 */
 
     /**
@@ -38,14 +45,23 @@ public class DiaryPropertiesModel {
     private final Path rootDirPath;
 
     /**
+     * 実効並列度（1 以上）
+     *
+     * @since 0.1.0
+     */
+    private final int parallelismResolved;
+
+    /**
      * コンストラクタ
      *
      * @since 0.1.0
      *
      * @param rootDir
-     *                ルートディレクトリ（空のときは未設定）
+     *                    ルートディレクトリ（空のときは未設定）
+     * @param parallelism
+     *                    並列度（0 以下なら CPU 数）
      */
-    public DiaryPropertiesModel(final String rootDir) {
+    public DiaryPropertiesModel(final String rootDir, final int parallelism) {
 
         /* オリジナル */
         final String normalized;
@@ -66,6 +82,7 @@ public class DiaryPropertiesModel {
 
         }
         this.rootDir = normalized;
+        this.parallelism = parallelism;
 
         /* 変換後 */
         final boolean blank = this.rootDir.isBlank();
@@ -85,6 +102,51 @@ public class DiaryPropertiesModel {
             this.rootDirPath = Path.of(this.rootDir);
 
         }
+
+        /* 並列度を解決する */
+        if (this.parallelism <= 0) {
+
+            // 未指定または無効の場合
+
+            // CPU 数を使う（最低 1）
+            this.parallelismResolved = Math.max(1, Runtime.getRuntime().availableProcessors());
+
+        } else {
+
+            // 正の値が指定された場合
+
+            // そのまま使う
+            this.parallelismResolved = this.parallelism;
+
+        }
+
+    }
+
+    /**
+     * 実効並列度を返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 1 以上の並列度
+     */
+    public int getParallelism() {
+
+        final int result = this.parallelismResolved;
+        return result;
+
+    }
+
+    /**
+     * 並列度の設定値を返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 設定値（0 以下は CPU 数フォールバック）
+     */
+    public int getParallelismSetting() {
+
+        final int result = this.parallelism;
+        return result;
 
     }
 

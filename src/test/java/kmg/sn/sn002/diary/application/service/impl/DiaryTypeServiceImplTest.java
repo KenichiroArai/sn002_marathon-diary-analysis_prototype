@@ -51,11 +51,11 @@ public class DiaryTypeServiceImplTest {
 
         /* 準備 */
         final Path                 root       = Path.of("D:/diary");
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
         final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 0, List.of(), List.of(),
             null);
-        Mockito.when(logic.survey(root)).thenReturn(survey);
+        Mockito.when(logic.survey(org.mockito.ArgumentMatchers.eq(root), org.mockito.ArgumentMatchers.anyInt())).thenReturn(survey);
 
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
         testTarget.getTypes();
@@ -65,7 +65,8 @@ public class DiaryTypeServiceImplTest {
         testTarget.getTypes();
 
         /* 検証の実施 */
-        Mockito.verify(logic, Mockito.times(2)).survey(root);
+        Mockito.verify(logic, Mockito.times(2)).survey(org.mockito.ArgumentMatchers.eq(root),
+            org.mockito.ArgumentMatchers.anyInt());
 
     }
 
@@ -79,14 +80,14 @@ public class DiaryTypeServiceImplTest {
 
         /* 準備 */
         final Path                   root       = Path.of("D:/diary");
-        final DiaryPropertiesModel   properties = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel   properties = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeSurveyLogic   logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
         final DiaryTypeGroupModel    group      = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER,
             List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1), List.of("a.xlsx"));
         final DiaryTypeBaselineModel baseline   = new DiaryTypeBaselineModel("2011年/a.xlsx", 2011, "T1");
         final DiaryTypeSurveyModel   survey     = new DiaryTypeSurveyModel(root.toString(), 1, List.of(group),
             List.of(new DiaryTypeErrorModel("b.xlsx", "e")), baseline);
-        Mockito.when(logic.survey(root)).thenReturn(survey);
+        Mockito.when(logic.survey(org.mockito.ArgumentMatchers.eq(root), org.mockito.ArgumentMatchers.anyInt())).thenReturn(survey);
 
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
 
@@ -109,7 +110,8 @@ public class DiaryTypeServiceImplTest {
         /* 2 回目はキャッシュを返す */
         final DiaryTypesResponse cached = testTarget.getTypes();
         Assertions.assertSame(testResult, cached);
-        Mockito.verify(logic, Mockito.times(1)).survey(root);
+        Mockito.verify(logic, Mockito.times(1)).survey(org.mockito.ArgumentMatchers.eq(root),
+            org.mockito.ArgumentMatchers.anyInt());
 
     }
 
@@ -123,11 +125,11 @@ public class DiaryTypeServiceImplTest {
 
         /* 準備 */
         final Path                 root       = Path.of("D:/diary");
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
         final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 0, List.of(), List.of(),
             null);
-        Mockito.when(logic.survey(root)).thenReturn(survey);
+        Mockito.when(logic.survey(org.mockito.ArgumentMatchers.eq(root), org.mockito.ArgumentMatchers.anyInt())).thenReturn(survey);
 
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
 
@@ -150,11 +152,11 @@ public class DiaryTypeServiceImplTest {
 
         /* 準備 */
         final Path                 root       = Path.of("D:/diary");
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
         final DiaryTypeSurveyModel survey     = new DiaryTypeSurveyModel(root.toString(), 0, List.of(), List.of(),
             null);
-        Mockito.when(logic.survey(root)).thenReturn(survey);
+        Mockito.when(logic.survey(org.mockito.ArgumentMatchers.eq(root), org.mockito.ArgumentMatchers.anyInt())).thenReturn(survey);
 
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
 
@@ -164,7 +166,8 @@ public class DiaryTypeServiceImplTest {
 
         /* 検証の実施 */
         Assertions.assertNotSame(first, second);
-        Mockito.verify(logic, Mockito.times(2)).survey(root);
+        Mockito.verify(logic, Mockito.times(2)).survey(org.mockito.ArgumentMatchers.eq(root),
+            org.mockito.ArgumentMatchers.anyInt());
 
     }
 
@@ -177,7 +180,7 @@ public class DiaryTypeServiceImplTest {
     public void testGetTypes_normalUnsetRoot() {
 
         /* 準備 */
-        final DiaryPropertiesModel properties = new DiaryPropertiesModel("");
+        final DiaryPropertiesModel properties = new DiaryPropertiesModel("", 0);
         final DiaryTypeSurveyLogic logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
 

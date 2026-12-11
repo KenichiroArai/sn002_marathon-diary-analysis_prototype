@@ -55,7 +55,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root         = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService  = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic   = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      baselineItem = new DiaryTypeItemDto("T0", "Number", List.of("番号"), 1, 2010, 2010,
@@ -69,7 +69,7 @@ public class DiaryFormatServiceImplTest {
         final DiaryFormatAlignResultModel alignResult = new DiaryFormatAlignResultModel(false, null,
             List.of(new DiaryFormatAlignFileResultModel("a.xlsx", "success", "ok")), 0, 1, 0, 0);
         Mockito.when(alignLogic.align(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
-            ArgumentMatchers.any(), ArgumentMatchers.eq(false))).thenReturn(alignResult);
+            ArgumentMatchers.any(), ArgumentMatchers.eq(false), ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl  testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
         final DiaryFormatAlignRequest request    = new DiaryFormatAlignRequest(false, false, List.of("a.xlsx"),
@@ -96,7 +96,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root         = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService  = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic   = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      baselineItem = new DiaryTypeItemDto("T0", "Number", List.of("番号"), 1, 2010, 2010,
@@ -113,7 +113,7 @@ public class DiaryFormatServiceImplTest {
             List.of(new DiaryFormatAlignFileResultModel("a.xlsx", "planned", "ok")), 1, 0, 0, 0);
         Mockito
             .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.any(), ArgumentMatchers.eq(true)))
+                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
             .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl  testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -139,7 +139,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root         = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService  = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic   = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      other        = new DiaryTypeItemDto("T0", "Other", List.of("番号"), 1, 2010, 2010,
@@ -156,14 +156,14 @@ public class DiaryFormatServiceImplTest {
             = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0, 0);
         Mockito
             .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true)))
+                ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
             .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
         testTarget.align(new DiaryFormatAlignRequest(true, false, List.of("a.xlsx"), List.of()));
 
         Mockito.verify(alignLogic).align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-            ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true));
+            ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
 
     }
 
@@ -177,7 +177,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root         = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService  = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic   = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      baselineItem = new DiaryTypeItemDto("T0", "Number", List.of("番号", "開始"), 1, 2010,
@@ -192,7 +192,7 @@ public class DiaryFormatServiceImplTest {
             List.of(new DiaryFormatAlignFileResultModel("a.xlsx", "planned", "ok")), 1, 0, 0, 0);
         Mockito
             .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("番号", "開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true)))
+                ArgumentMatchers.eq(List.of("番号", "開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
             .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl  testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -220,7 +220,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root         = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties   = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService  = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic   = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      item         = new DiaryTypeItemDto("T1", "Other", List.of("開始"), 1, 2020, 2020,
@@ -237,7 +237,7 @@ public class DiaryFormatServiceImplTest {
             = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0, 0);
         Mockito
             .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("s1.xlsx", "s2.xlsx")),
-                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.any(), ArgumentMatchers.eq(true)))
+                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
             .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl  testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -248,7 +248,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 検証の実施 */
         Mockito.verify(alignLogic).align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("s1.xlsx", "s2.xlsx")),
-            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(true));
+            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
 
     }
 
@@ -265,7 +265,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root        = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         Mockito.when(alignLogic.backupRoot(root)).thenThrow(new IOException("backup ng"));
@@ -281,7 +281,7 @@ public class DiaryFormatServiceImplTest {
         Assertions.assertEquals(1, testResult.getFailedCount());
         Assertions.assertNull(testResult.getBackupPath());
         Mockito.verify(alignLogic, Mockito.never()).align(ArgumentMatchers.any(), ArgumentMatchers.any(),
-            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.anyBoolean());
+            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.anyInt());
 
     }
 
@@ -295,7 +295,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root        = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypesResponse    types       = new DiaryTypesResponse(root.toString(), 0, 0, 0, List.of(), List.of(),
@@ -308,7 +308,7 @@ public class DiaryFormatServiceImplTest {
             0);
         final List<String>                emptyHeaders = Collections.emptyList();
         Mockito.when(alignLogic.align(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(emptyHeaders),
-            ArgumentMatchers.any(), ArgumentMatchers.anyBoolean())).thenReturn(alignResult);
+            ArgumentMatchers.any(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -317,7 +317,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 検証の実施 */
         Mockito.verify(alignLogic).align(ArgumentMatchers.any(), ArgumentMatchers.any(),
-            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true));
+            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
 
     }
 
@@ -331,7 +331,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root          = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties    = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties    = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService   = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic    = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      baselineItem  = new DiaryTypeItemDto("T0", "Number", List.of("番号"), 1, 2010, 2010,
@@ -346,7 +346,7 @@ public class DiaryFormatServiceImplTest {
             = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0, 0);
         Mockito
             .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.eq(List.of()), ArgumentMatchers.eq(true)))
+                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.eq(List.of()), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
             .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -360,7 +360,7 @@ public class DiaryFormatServiceImplTest {
             ArgumentMatchers.anyInt());
         Mockito.verify(alignLogic, Mockito.times(2)).align(ArgumentMatchers.eq(root),
             ArgumentMatchers.eq(List.of("a.xlsx")), ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.eq(List.of()),
-            ArgumentMatchers.eq(true));
+            ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
 
     }
 
@@ -374,7 +374,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root        = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypesResponse    types       = new DiaryTypesResponse(root.toString(), 0, 0, 0, List.of(), List.of(),
@@ -388,7 +388,7 @@ public class DiaryFormatServiceImplTest {
         final List<String>                emptyHeaders = Collections.emptyList();
         Mockito
             .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true)))
+                ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
             .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -398,7 +398,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 検証の実施 */
         Mockito.verify(alignLogic).align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true));
+            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
 
     }
 
@@ -411,7 +411,7 @@ public class DiaryFormatServiceImplTest {
     public void testAlign_semiNullRoot() {
 
         /* 準備 */
-        final DiaryPropertiesModel   properties  = new DiaryPropertiesModel(null);
+        final DiaryPropertiesModel   properties  = new DiaryPropertiesModel(null, 0);
         final DiaryTypeService       typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic  alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryFormatServiceImpl testTarget  = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -434,7 +434,7 @@ public class DiaryFormatServiceImplTest {
     public void testAlign_semiRootUnset() {
 
         /* 準備 */
-        final DiaryPropertiesModel   properties  = new DiaryPropertiesModel("");
+        final DiaryPropertiesModel   properties  = new DiaryPropertiesModel("", 0);
         final DiaryTypeService       typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic  alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryFormatServiceImpl testTarget  = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
@@ -458,7 +458,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root        = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypeItemDto      item        = new DiaryTypeItemDto("T0", "Base", List.of("番号"), 1, 2010, 2010,
@@ -473,7 +473,7 @@ public class DiaryFormatServiceImplTest {
             0);
         final List<String>                emptyPaths  = Collections.emptyList();
         Mockito.when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(emptyPaths),
-            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(true))).thenReturn(alignResult);
+            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -482,7 +482,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 検証の実施 */
         Mockito.verify(alignLogic).align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(emptyPaths),
-            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(true));
+            ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
 
     }
 
@@ -499,7 +499,7 @@ public class DiaryFormatServiceImplTest {
 
         /* 準備 */
         final Path                  root        = Path.of("D:/diary");
-        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString());
+        final DiaryPropertiesModel  properties  = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeService      typeService = Mockito.mock(DiaryTypeService.class);
         final DiaryFormatAlignLogic alignLogic  = Mockito.mock(DiaryFormatAlignLogic.class);
         final DiaryTypesResponse    types       = new DiaryTypesResponse(root.toString(), 0, 0, 0, List.of(), List.of(),

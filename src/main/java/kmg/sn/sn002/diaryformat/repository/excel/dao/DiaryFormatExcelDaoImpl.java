@@ -229,13 +229,6 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     private final DiaryFormatHeaderRules headerRules;
 
     /**
-     * 表示用フォーマッタ
-     *
-     * @since 0.1.0
-     */
-    private final DataFormatter dataFormatter;
-
-    /**
      * コンストラクタ
      *
      * @since 0.1.0
@@ -250,7 +243,6 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
         this.classifyLogic = classifyLogic;
         this.headerRules = headerRules;
-        this.dataFormatter = new DataFormatter();
 
     }
 
@@ -1606,15 +1598,32 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
             // 数式の場合
 
-            // 数式文字列
-            result = cell.getCellFormula().trim();
+            /* 文字列キャッシュ（合計数など）があるか */
+            if (cell.getCachedFormulaResultType() == CellType.STRING) {
+
+                final String  cached = cell.getStringCellValue().trim();
+                final boolean blank  = cached.isEmpty();
+
+                if (!blank) {
+
+                    // 文字列ラベルがある場合
+                    result = cached;
+                    return result;
+
+                }
+
+            }
+
+            // 数式を正規化する
+            result = this.classifyLogic.canonicalizeFormulaHeader(cell.getCellFormula());
 
         } else {
 
             // それ以外の場合
 
-            // 表示文字列
-            result = this.dataFormatter.formatCellValue(cell).trim();
+            // 表示文字列（呼び出し単位で生成し、並列実行時も安全にする）
+            final DataFormatter dataFormatter = new DataFormatter();
+            result = dataFormatter.formatCellValue(cell).trim();
 
         }
 

@@ -6,17 +6,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.springframework.stereotype.Component;
 
 import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
-import kmg.sn.sn002.diary.application.model.DiaryExcelFileModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
-import kmg.sn.sn002.diary.application.types.DaySheetNamingTypes;
-import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diary.domain.repository.excel.dao.DiaryExcelDao;
 
@@ -64,14 +65,12 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
     }
 
     /**
-     * 1 ファイルを集計に載せる。
+     * 洗い出し結果を集計に載せる。
      *
      * @since 0.1.0
      *
-     * @param rootDir
-     *                     ルート
-     * @param file
-     *                     ファイル
+     * @param outcome
+     *                     1 ファイルの結果
      * @param accumulators
      *                     タイプ別集計
      * @param errors
@@ -79,90 +78,35 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
      * @param latest
      *                     最新ファイル候補
      */
-    private void accumulateFile(final Path rootDir, final Path file,
+    private void accumulateOutcome(final DiaryTypeFileSurveyOutcome outcome,
         final Map<String, DiaryTypeAccumulator> accumulators, final List<DiaryTypeErrorModel> errors,
         final DiaryTypeLatestFileCandidate latest) {
 
-        final String relativeFallback = rootDir.relativize(file).toString().replace('\\', '/');
+        if (!outcome.isSuccess()) {
 
-        try {
+            // エラーの場合
 
-            final DiaryExcelFileDto   dto           = this.diaryExcelDao.readExcelFile(rootDir, file);
-            final DiaryExcelFileModel model         = dto.toModel();
-            final List<String>        daySheetNames = this.collectDaySheetNames(model.getSheetNames());
-            final DaySheetNamingTypes naming        = this.classifyLogic.resolveNaming(daySheetNames);
-
-            if (naming == DaySheetNamingTypes.NONE) {
-
-                // 日シートが無い場合
-
-                // タイプ集計から除外する
-                errors.add(new DiaryTypeErrorModel(model.getRelativePath(), "日シートがありません")); //$NON-NLS-1$
-                return;
-
-            }
-
-            final List<String> headers     = this.classifyLogic.filterHeaderLabels(model.getRawHeaders());
-            final String       fingerprint = this.classifyLogic.createFingerprint(headers, naming);
-            final Integer      year        = this.classifyLogic.extractYear(model.getRelativePath());
-
-            DiaryTypeAccumulator accumulator = accumulators.get(fingerprint);
-
-            if (accumulator == null) {
-
-                // 初出の場合
-
-                // 新しい集計を作る
-                accumulator = new DiaryTypeAccumulator(headers, naming);
-                accumulators.put(fingerprint, accumulator);
-
-            }
-
-            accumulator.add(model.getRelativePath(), model.getExtension(), year);
-            latest.offer(model.getRelativePath(), year, fingerprint);
-
-        } catch (final Exception e) {
-
-            // 読取失敗の場合（POI の RuntimeException も含む）
-
-            // エラーに載せる
-            final String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
-            errors.add(new DiaryTypeErrorModel(relativeFallback, message));
+            // エラー一覧に載せる
+            errors.add(new DiaryTypeErrorModel(outcome.getRelativePath(), outcome.getErrorMessage()));
+            return;
 
         }
 
-    }
+        final String fingerprint = outcome.getFingerprint();
+        DiaryTypeAccumulator accumulator = accumulators.get(fingerprint);
 
-    /**
-     * 日シート名だけを集める。
-     *
-     * @since 0.1.0
-     *
-     * @param sheetNames
-     *                   全シート名
-     *
-     * @return 日シート名
-     */
-    private List<String> collectDaySheetNames(final List<String> sheetNames) {
+        if (accumulator == null) {
 
-        final List<String> result = new ArrayList<>();
+            // 初出の場合
 
-        for (final String name : sheetNames) {
-
-            final boolean day = this.classifyLogic.isDaySheet(name);
-
-            if (day) {
-
-                // 日シートの場合
-
-                // 加える
-                result.add(name);
-
-            }
+            // 新しい集計を作る
+            accumulator = new DiaryTypeAccumulator(outcome.getHeaders(), outcome.getNaming());
+            accumulators.put(fingerprint, accumulator);
 
         }
 
-        return result;
+        accumulator.add(outcome.getRelativePath(), outcome.getExtension(), outcome.getYear());
+        latest.offer(outcome.getRelativePath(), outcome.getYear(), fingerprint);
 
     }
 
@@ -172,7 +116,7 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
      * @since 0.1.0
      */
     @Override
-    public DiaryTypeSurveyModel survey(final Path rootDir) {
+    public DiaryTypeSurveyModel survey(final Path rootDir, final int parallelism) {
 
         final DiaryTypeSurveyModel              result;
         final String                            rootDirText  = rootDir.toString();
@@ -197,15 +141,105 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
 
         }
 
-        for (final Path file : files) {
+        final List<DiaryTypeFileSurveyOutcome> outcomes = this.surveyFilesInParallel(rootDir, files, parallelism);
 
-            this.accumulateFile(rootDir, file, accumulators, errors, latest);
+        for (final DiaryTypeFileSurveyOutcome outcome : outcomes) {
+
+            this.accumulateOutcome(outcome, accumulators, errors, latest);
 
         }
 
         final List<DiaryTypeGroupModel> types    = this.toGroups(accumulators);
         final DiaryTypeBaselineModel    baseline = this.toBaseline(accumulators, latest, types);
         result = new DiaryTypeSurveyModel(rootDirText, files.size(), types, errors, baseline);
+        return result;
+
+    }
+
+    /**
+     * ファイルを並列に読み分類し、入力順の結果一覧を返す。
+     *
+     * @since 0.1.0
+     *
+     * @param rootDir
+     *                    ルート
+     * @param files
+     *                    ファイル一覧
+     * @param parallelism
+     *                    並列度
+     *
+     * @return 入力順の結果
+     */
+    private List<DiaryTypeFileSurveyOutcome> surveyFilesInParallel(final Path rootDir, final List<Path> files,
+        final int parallelism) {
+
+        final List<DiaryTypeFileSurveyOutcome> result = new ArrayList<>();
+
+        if (files.isEmpty()) {
+
+            // ファイルが無い場合
+
+            // 空を返す
+            return result;
+
+        }
+
+        final int poolSize = Math.max(1, parallelism);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(poolSize)) {
+
+            final List<Future<DiaryTypeFileSurveyOutcome>> futures = new ArrayList<>();
+
+            for (final Path file : files) {
+
+                final DiaryTypeFileSurveyTask task
+                    = new DiaryTypeFileSurveyTask(this.diaryExcelDao, this.classifyLogic, rootDir, file);
+                futures.add(executor.submit(task));
+
+            }
+
+            for (int i = 0; i < futures.size(); i++) {
+
+                final Future<DiaryTypeFileSurveyOutcome> future           = futures.get(i);
+                final String                             relativeFallback
+                    = rootDir.relativize(files.get(i)).toString().replace('\\', '/');
+
+                try {
+
+                    result.add(future.get());
+
+                } catch (final InterruptedException e) {
+
+                    // 割り込みの場合
+
+                    // 割り込み状態を戻し、残りはキャンセルする
+                    Thread.currentThread().interrupt();
+
+                    for (int j = i; j < futures.size(); j++) {
+
+                        futures.get(j).cancel(true);
+
+                    }
+
+                    result.add(new DiaryTypeFileSurveyOutcome(relativeFallback, e.getClass().getSimpleName()));
+                    break;
+
+                } catch (final ExecutionException e) {
+
+                    // タスク失敗の場合
+
+                    // 原因をエラーにする（Future.get の原因は常に非 null）
+                    final Throwable cause   = e.getCause();
+                    final String    message = cause.getMessage() == null ? cause.getClass().getSimpleName()
+                        : cause.getMessage();
+                    result.add(new DiaryTypeFileSurveyOutcome(relativeFallback, message));
+
+                }
+
+            }
+
+        }
+
         return result;
 
     }

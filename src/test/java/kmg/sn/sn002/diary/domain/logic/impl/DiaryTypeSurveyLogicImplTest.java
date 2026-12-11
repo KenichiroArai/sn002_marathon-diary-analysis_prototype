@@ -3,6 +3,8 @@ package kmg.sn.sn002.diary.domain.logic.impl;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -57,7 +59,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(0, testResult.getFileCount());
@@ -87,7 +89,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(1, testResult.getFileCount());
@@ -118,7 +120,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(1, testResult.getErrorCount());
@@ -151,7 +153,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(2, testResult.getFileCount());
@@ -201,7 +203,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(1, testResult.getTypeCount());
@@ -242,7 +244,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         final DiaryTypeBaselineModel baseline = testResult.getBaseline();
@@ -277,7 +279,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         final DiaryTypeBaselineModel baseline = testResult.getBaseline();
@@ -312,7 +314,7 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(2, testResult.getTypeCount());
@@ -348,13 +350,233 @@ public class DiaryTypeSurveyLogicImplTest {
         final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
 
         /* テスト対象の実行 */
-        final DiaryTypeSurveyModel testResult = testTarget.survey(root);
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
 
         /* 検証の実施 */
         Assertions.assertEquals(2, testResult.getFileCount());
         Assertions.assertEquals(0, testResult.getTypeCount());
         Assertions.assertEquals(2, testResult.getErrorCount());
         Assertions.assertNull(testResult.getBaseline());
+
+    }
+
+    /**
+     * survey のテスト - 正常系:空ファイル一覧
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_normalEmptyFiles() throws Exception {
+
+        /* 準備 */
+        final Path          root = Path.of("D:/diary");
+        final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of());
+
+        final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 2);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(0, testResult.getFileCount());
+        Assertions.assertEquals(0, testResult.getTypeCount());
+        Assertions.assertEquals(0, testResult.getErrorCount());
+        Assertions.assertNull(testResult.getBaseline());
+
+    }
+
+    /**
+     * survey のテスト - 正常系:並列度 2 でも逐次と同じ結果
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_normalParallelMatchesSequential() throws Exception {
+
+        /* 準備 */
+        final Path          root  = Path.of("D:/diary");
+        final Path          file1 = root.resolve("2006年/a.xlsx");
+        final Path          file2 = root.resolve("2007年/b.xlsm");
+        final DiaryExcelDao dao   = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of(file1, file2));
+        Mockito.when(dao.readExcelFile(root, file1)).thenReturn(new DiaryExcelFileDto(file1, "2006年/a.xlsx", "xlsx",
+            List.of("7月", "1日"), List.of("番号", "初め", "終わり", "内容", "0.5")));
+        Mockito.when(dao.readExcelFile(root, file2)).thenReturn(new DiaryExcelFileDto(file2, "2007年/b.xlsm", "xlsm",
+            List.of("7月", "1日"), List.of("番号", "初め", "終わり", "内容")));
+
+        final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel sequential = testTarget.survey(root, 1);
+        final DiaryTypeSurveyModel parallel   = testTarget.survey(root, 2);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(sequential.getTypeCount(), parallel.getTypeCount());
+        Assertions.assertEquals(sequential.getTypes().get(0).getId(), parallel.getTypes().get(0).getId());
+        Assertions.assertEquals(sequential.getTypes().get(0).getSampleFiles(),
+            parallel.getTypes().get(0).getSampleFiles());
+        Assertions.assertEquals(sequential.getBaseline().getPath(), parallel.getBaseline().getPath());
+        Assertions.assertEquals(sequential.getBaseline().getTypeId(), parallel.getBaseline().getTypeId());
+
+    }
+
+    /**
+     * survey のテスト - 異常系:タスクが Error を投げた場合
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_errorTaskError() throws Exception {
+
+        /* 準備 */
+        final Path          root = Path.of("D:/diary");
+        final Path          bad  = root.resolve("z.xlsx");
+        final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of(bad));
+        Mockito.when(dao.readExcelFile(root, bad)).thenAnswer(invocation -> {
+
+            throw new AssertionError("fatal");
+
+        });
+
+        final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getErrorCount());
+        Assertions.assertEquals("fatal", testResult.getErrors().get(0).getMessage());
+
+    }
+
+    /**
+     * survey のテスト - 異常系:メッセージ無しの Error
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_errorTaskErrorNullMessage() throws Exception {
+
+        /* 準備 */
+        final Path          root = Path.of("D:/diary");
+        final Path          bad  = root.resolve("z.xlsx");
+        final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of(bad));
+        Mockito.when(dao.readExcelFile(root, bad)).thenAnswer(invocation -> {
+
+            throw new AssertionError();
+
+        });
+
+        final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getErrorCount());
+        Assertions.assertEquals("AssertionError", testResult.getErrors().get(0).getMessage());
+
+    }
+
+    /**
+     * survey のテスト - 正常系:並列度 0 は 1 に丸める
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_normalParallelismZero() throws Exception {
+
+        /* 準備 */
+        final Path          root = Path.of("D:/diary");
+        final Path          file = root.resolve("2010年/a.xlsx");
+        final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of(file));
+        Mockito.when(dao.readExcelFile(root, file)).thenReturn(
+            new DiaryExcelFileDto(file, "2010年/a.xlsx", "xlsx", List.of("1"), List.of("番号", "開始")));
+
+        final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 0);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getTypeCount());
+        Assertions.assertEquals(0, testResult.getErrorCount());
+
+    }
+
+    /**
+     * survey のテスト - 異常系:待ち受け中の割り込み
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_errorInterrupted() throws Exception {
+
+        /* 準備 */
+        Thread.interrupted();
+        final Path           root      = Path.of("D:/diary");
+        final Path           file      = root.resolve("a.xlsx");
+        final CountDownLatch started   = new CountDownLatch(1);
+        final DiaryExcelDao  dao       = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of(file, root.resolve("b.xlsx")));
+        Mockito.when(dao.readExcelFile(root, file)).thenAnswer(invocation -> {
+
+            started.countDown();
+            Thread.sleep(60_000L);
+            return new DiaryExcelFileDto(file, "a.xlsx", "xlsx", List.of("1"), List.of("番号"));
+
+        });
+        Mockito.when(dao.readExcelFile(root, root.resolve("b.xlsx"))).thenReturn(
+            new DiaryExcelFileDto(root.resolve("b.xlsx"), "b.xlsx", "xlsx", List.of("1"), List.of("番号")));
+
+        final DiaryTypeSurveyLogicImpl testTarget  = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+        final Thread                   main        = Thread.currentThread();
+        final Thread                   interrupter = new Thread(() -> {
+
+            try {
+
+                Assertions.assertTrue(started.await(5, TimeUnit.SECONDS));
+                main.interrupt();
+
+            } catch (final InterruptedException e) {
+
+                Thread.currentThread().interrupt();
+
+            }
+
+        });
+        interrupter.start();
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
+        interrupter.join(5000);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(Thread.interrupted());
+        Assertions.assertEquals(1, testResult.getErrorCount());
+        Assertions.assertEquals("InterruptedException", testResult.getErrors().get(0).getMessage());
 
     }
 

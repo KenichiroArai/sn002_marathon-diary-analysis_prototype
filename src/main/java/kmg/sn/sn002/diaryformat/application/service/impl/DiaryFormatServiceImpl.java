@@ -148,11 +148,12 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
         final List<String>  targetHeaders      = this.resolveTargetHeaders();
         final List<Integer> targetColumnWidths = this.resolveTargetColumnWidths(rootDir, targetHeaders.size());
 
-        DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: 開始 dryRun={} files={}", Boolean.valueOf(request.isDryRun()),
-            Integer.valueOf(relativePaths.size()));
+        final int parallelism = this.properties.getParallelism();
+        DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: 開始 dryRun={} files={} parallelism={}",
+            Boolean.valueOf(request.isDryRun()), Integer.valueOf(relativePaths.size()), Integer.valueOf(parallelism));
 
-        final DiaryFormatAlignResultModel aligned
-            = this.alignLogic.align(rootDir, relativePaths, targetHeaders, targetColumnWidths, request.isDryRun());
+        final DiaryFormatAlignResultModel aligned = this.alignLogic.align(rootDir, relativePaths, targetHeaders,
+            targetColumnWidths, request.isDryRun(), parallelism);
 
         /* 適用後か */
         if (!request.isDryRun()) {

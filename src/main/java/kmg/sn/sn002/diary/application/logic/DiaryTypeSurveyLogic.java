@@ -21,10 +21,12 @@ public interface DiaryTypeSurveyLogic {
      * @since 0.1.0
      *
      * @param rootDir
-     *                ルートディレクトリ
+     *                    ルートディレクトリ
+     * @param parallelism
+     *                    並列度（1 以上）
      *
      * @return 集計結果
      */
-    DiaryTypeSurveyModel survey(Path rootDir);
+    DiaryTypeSurveyModel survey(Path rootDir, int parallelism);
 
 }

@@ -17,6 +17,7 @@ import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -1872,6 +1873,51 @@ public class DiaryFormatExcelDaoImplTest {
 
             /* 検証の実施 */
             Assertions.assertEquals(CellType.BLANK, target.getCellType());
+
+        }
+
+    }
+
+    /**
+     * readCellLabel のテスト - 正常系:数式の文字列キャッシュと IFERROR 正規化
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testReadCellLabel_formulaBranches() throws Exception {
+
+        /* 準備 */
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+        final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("readCellLabel",
+            Cell.class);
+        method.setAccessible(true);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFRow row = workbook.createSheet("1").createRow(0);
+
+            final XSSFCell stringCache = row.createCell(0);
+            stringCache.setCellFormula("SUM(D:D)");
+            stringCache.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
+            stringCache.getCTCell().setV("合計数");
+            Assertions.assertEquals("合計数", method.invoke(testTarget, stringCache));
+
+            final XSSFCell emptyCache = row.createCell(1);
+            emptyCache.setCellFormula("IFERROR(SUM(D2:D2),0)");
+            emptyCache.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
+            emptyCache.getCTCell().setV("");
+            Assertions.assertEquals("SUM(D:D)", method.invoke(testTarget, emptyCache));
+
+            final XSSFCell iferror = row.createCell(2);
+            iferror.setCellFormula("IFERROR(SUM(D2:D5),0)");
+            Assertions.assertEquals("SUM(D:D)", method.invoke(testTarget, iferror));
+
+            final XSSFCell plain = row.createCell(3);
+            plain.setCellValue("開始");
+            Assertions.assertEquals("開始", method.invoke(testTarget, plain));
 
         }
 

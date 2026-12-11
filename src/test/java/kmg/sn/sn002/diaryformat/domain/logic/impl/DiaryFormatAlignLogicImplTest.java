@@ -3,6 +3,8 @@ package kmg.sn.sn002.diaryformat.domain.logic.impl;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -50,7 +52,7 @@ public class DiaryFormatAlignLogicImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignResultModel testResult
-            = testTarget.align(Path.of("D:/diary"), List.of(), List.of("番号"), List.of(), false);
+            = testTarget.align(Path.of("D:/diary"), List.of(), List.of("番号"), List.of(), false, 1);
 
         /* 検証の実施 */
         Assertions.assertFalse(testResult.isDryRun());
@@ -83,7 +85,7 @@ public class DiaryFormatAlignLogicImplTest {
 
         /* テスト対象の実行 */
         final DiaryFormatAlignResultModel testResult
-            = testTarget.align(root, List.of("a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"), List.of("番号"), List.of(), true);
+            = testTarget.align(root, List.of("a.xlsx", "b.xlsx", "c.xlsx", "d.xlsx"), List.of("番号"), List.of(), true, 1);
 
         /* 検証の実施 */
         Assertions.assertTrue(testResult.isDryRun());
@@ -93,6 +95,183 @@ public class DiaryFormatAlignLogicImplTest {
         Assertions.assertEquals(1, testResult.getSkippedCount());
         Assertions.assertEquals(1, testResult.getSuccessCount());
         Assertions.assertEquals(4, testResult.getFileResults().size());
+        Assertions.assertEquals("a.xlsx", testResult.getFileResults().get(0).getPath());
+        Assertions.assertEquals("b.xlsx", testResult.getFileResults().get(1).getPath());
+        Assertions.assertEquals("c.xlsx", testResult.getFileResults().get(2).getPath());
+        Assertions.assertEquals("d.xlsx", testResult.getFileResults().get(3).getPath());
+
+    }
+
+    /**
+     * align のテスト - 正常系:並列度 2 でも入力順を保つ
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testAlign_normalParallelOrderPreserved() {
+
+        /* 準備 */
+        final Path                root = Path.of("D:/diary");
+        final DiaryFormatExcelDao dao  = Mockito.mock(DiaryFormatExcelDao.class);
+        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), List.of(), true))
+            .thenReturn(new DiaryFormatAlignFileResultDto("a.xlsx", "planned", "ok"));
+        Mockito.when(dao.alignFile(root.resolve("b.xlsx"), "b.xlsx", List.of("番号"), List.of(), true))
+            .thenReturn(new DiaryFormatAlignFileResultDto("b.xlsx", "success", "done"));
+
+        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(root, List.of("a.xlsx", "b.xlsx"), List.of("番号"), List.of(), true, 2);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(2, testResult.getFileResults().size());
+        Assertions.assertEquals("a.xlsx", testResult.getFileResults().get(0).getPath());
+        Assertions.assertEquals("b.xlsx", testResult.getFileResults().get(1).getPath());
+        Assertions.assertEquals(1, testResult.getPlannedCount());
+        Assertions.assertEquals(1, testResult.getSuccessCount());
+
+    }
+
+    /**
+     * align のテスト - 異常系:タスクが Error を投げた場合
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testAlign_errorTaskError() {
+
+        /* 準備 */
+        final Path                root = Path.of("D:/diary");
+        final DiaryFormatExcelDao dao  = Mockito.mock(DiaryFormatExcelDao.class);
+        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), List.of(), false))
+            .thenAnswer(invocation -> {
+
+                throw new AssertionError("fatal");
+
+            });
+
+        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(root, List.of("a.xlsx"), List.of("番号"), List.of(), false, 1);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getFailedCount());
+        Assertions.assertEquals("fatal", testResult.getFileResults().get(0).getMessage());
+
+    }
+
+    /**
+     * align のテスト - 異常系:メッセージ無しの Error
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testAlign_errorTaskErrorNullMessage() {
+
+        /* 準備 */
+        final Path                root = Path.of("D:/diary");
+        final DiaryFormatExcelDao dao  = Mockito.mock(DiaryFormatExcelDao.class);
+        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), List.of(), false))
+            .thenAnswer(invocation -> {
+
+                throw new AssertionError();
+
+            });
+
+        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(root, List.of("a.xlsx"), List.of("番号"), List.of(), false, 1);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getFailedCount());
+        Assertions.assertEquals("AssertionError", testResult.getFileResults().get(0).getMessage());
+
+    }
+
+    /**
+     * align のテスト - 正常系:並列度 0 は 1 に丸める
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testAlign_normalParallelismZero() {
+
+        /* 準備 */
+        final Path                root = Path.of("D:/diary");
+        final DiaryFormatExcelDao dao  = Mockito.mock(DiaryFormatExcelDao.class);
+        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), List.of(), true))
+            .thenReturn(new DiaryFormatAlignFileResultDto("a.xlsx", "planned", "ok"));
+
+        final DiaryFormatAlignLogicImpl testTarget = new DiaryFormatAlignLogicImpl(dao);
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(root, List.of("a.xlsx"), List.of("番号"), List.of(), true, 0);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getPlannedCount());
+
+    }
+
+    /**
+     * align のテスト - 異常系:待ち受け中の割り込み
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testAlign_errorInterrupted() throws Exception {
+
+        /* 準備 */
+        Thread.interrupted();
+        final Path                root      = Path.of("D:/diary");
+        final CountDownLatch      started   = new CountDownLatch(1);
+        final DiaryFormatExcelDao dao       = Mockito.mock(DiaryFormatExcelDao.class);
+        Mockito.when(dao.alignFile(root.resolve("a.xlsx"), "a.xlsx", List.of("番号"), List.of(), true))
+            .thenAnswer(invocation -> {
+
+                started.countDown();
+                Thread.sleep(60_000L);
+                return new DiaryFormatAlignFileResultDto("a.xlsx", "planned", "ok");
+
+            });
+        Mockito.when(dao.alignFile(root.resolve("b.xlsx"), "b.xlsx", List.of("番号"), List.of(), true))
+            .thenReturn(new DiaryFormatAlignFileResultDto("b.xlsx", "success", "done"));
+
+        final DiaryFormatAlignLogicImpl testTarget  = new DiaryFormatAlignLogicImpl(dao);
+        final Thread                    main        = Thread.currentThread();
+        final Thread                    interrupter = new Thread(() -> {
+
+            try {
+
+                Assertions.assertTrue(started.await(5, TimeUnit.SECONDS));
+                main.interrupt();
+
+            } catch (final InterruptedException e) {
+
+                Thread.currentThread().interrupt();
+
+            }
+
+        });
+        interrupter.start();
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignResultModel testResult
+            = testTarget.align(root, List.of("a.xlsx", "b.xlsx"), List.of("番号"), List.of(), true, 1);
+        interrupter.join(5000);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(Thread.interrupted());
+        Assertions.assertEquals(1, testResult.getFailedCount());
+        Assertions.assertEquals("InterruptedException", testResult.getFileResults().get(0).getMessage());
 
     }
 

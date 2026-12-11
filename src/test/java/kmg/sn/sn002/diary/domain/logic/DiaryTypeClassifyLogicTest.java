@@ -32,6 +32,29 @@ public class DiaryTypeClassifyLogicTest {
     }
 
     /**
+     * canonicalizeFormulaHeader のテスト - 正常系:IFERROR(SUM) を SUM(D:D) へ
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testCanonicalizeFormulaHeader_normalIferrorSum() {
+
+        /* 準備 */
+        final DiaryTypeClassifyLogic testTarget = new DiaryTypeClassifyLogic();
+
+        /* 検証の実施 */
+        Assertions.assertEquals("SUM(D:D)", testTarget.canonicalizeFormulaHeader("IFERROR(SUM(D2:D2),0)"));
+        Assertions.assertEquals("SUM(D:D)", testTarget.canonicalizeFormulaHeader("=IFERROR(SUM(D2:D10),0)"));
+        Assertions.assertEquals("SUM(D:D)", testTarget.canonicalizeFormulaHeader("iferror(sum(D:D),0)"));
+        Assertions.assertEquals("COUNT(A:A)", testTarget.canonicalizeFormulaHeader("COUNT(A:A)"));
+        Assertions.assertEquals("SUM(D:D)", testTarget.canonicalizeFormulaHeader("SUM(D:D)"));
+        Assertions.assertEquals("", testTarget.canonicalizeFormulaHeader(null));
+        Assertions.assertEquals("", testTarget.canonicalizeFormulaHeader("  "));
+        Assertions.assertEquals("", testTarget.canonicalizeFormulaHeader("="));
+
+    }
+
+    /**
      * createFingerprint のテスト - 正常系
      *
      * @since 0.1.0
