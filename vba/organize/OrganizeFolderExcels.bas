@@ -55,7 +55,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
             If LCase$(fileItem.Name) = "管理.xlsx" Then
                 skipped = skipped + 1
             Else
-                Set wb = Workbooks.Open(Filename:=fileItem.Path, UpdateLinks:=0, ReadOnly:=False)
+                Set wb = Workbooks.Open(fileName:=fileItem.Path, UpdateLinks:=0, ReadOnly:=False)
                 Call EnsureDaySheets(wb)
                 For Each ws In wb.Worksheets
                     If IsMonthSheetName(ws.Name) Then
@@ -71,7 +71,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
     Next fileItem
 
     ' サブフォルダも再帰処理
-    For Each subFolder In folder.SubFolders
+    For Each subFolder In folder.subFolders
         Call ProcessFolder(fso, subFolder, processed, skipped)
     Next subFolder
 End Sub
@@ -555,7 +555,7 @@ Private Sub AlignMonthSheet(ByVal ws As Worksheet, ByVal wb As Workbook)
 
         ws.Cells(rowIndex, 1).Value = dayIndex
         ws.Cells(rowIndex, 2).Value = DateSerial(yearNumber, monthNumber, dayIndex)
-        ws.Cells(rowIndex, 2).NumberFormat = "yyyy/m/d"
+        ws.Cells(rowIndex, 2).numberFormat = "yyyy/m/d"
 
         If Len(daySheetName) = 0 Then
             ws.Cells(rowIndex, 3).Value = 0
@@ -590,9 +590,9 @@ Private Sub AlignMonthSheet(ByVal ws As Worksheet, ByVal wb As Workbook)
     ws.Range(ws.Cells(2, 3), ws.Cells(dayCount + 1, 4)).HorizontalAlignment = xlRight
     ws.Range(ws.Cells(2, 5), ws.Cells(dayCount + 1, 5)).HorizontalAlignment = xlLeft
     ws.Range(ws.Cells(2, 6), ws.Cells(dayCount + 1, 6)).HorizontalAlignment = xlRight
-    ws.Range(ws.Cells(2, 4), ws.Cells(dayCount + 1, 4)).NumberFormat = "0.00"
-    ws.Range(ws.Cells(2, 3), ws.Cells(dayCount + 1, 3)).NumberFormat = "0"
-    ws.Range(ws.Cells(2, 6), ws.Cells(dayCount + 1, 6)).NumberFormat = "0"
+    ws.Range(ws.Cells(2, 4), ws.Cells(dayCount + 1, 4)).numberFormat = "0.00"
+    ws.Range(ws.Cells(2, 3), ws.Cells(dayCount + 1, 3)).numberFormat = "0"
+    ws.Range(ws.Cells(2, 6), ws.Cells(dayCount + 1, 6)).numberFormat = "0"
 
     ws.Columns("A:F").AutoFit
     Call FreezePanesAt(ws, "C2")
@@ -757,6 +757,9 @@ Private Sub AlignDaySheet(ByVal ws As Worksheet)
 
     Call NormalizeHeaderRow(ws, lastCol)
 
+    ' 空白だけのデータ行を削除
+    Call DeleteBlankDataRows(ws)
+
     lastRow = FindLastDataRow(ws, lastCol)
     If lastRow < 1 Then lastRow = 1
 
@@ -790,6 +793,58 @@ Private Function FindLastDataRow(ByVal ws As Worksheet, ByVal lastCol As Long) A
     Next colIndex
 
     FindLastDataRow = result
+End Function
+
+' 行全体が空白のデータ行を下から削除する（1行目ヘッダは残す）
+' 書式だけ残った末尾行も UsedRange 基準で拾う
+Private Sub DeleteBlankDataRows(ByVal ws As Worksheet)
+    Dim lastCol As Long
+    Dim lastRow As Long
+    Dim headerLastCol As Long
+    Dim rowIndex As Long
+    Dim used As Range
+
+    On Error Resume Next
+    If ws.FilterMode Then
+        ws.ShowAllData
+    End If
+    On Error GoTo 0
+
+    Set used = ws.UsedRange
+    If used Is Nothing Then Exit Sub
+
+    headerLastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+    lastCol = used.Column + used.Columns.Count - 1
+    If headerLastCol > lastCol Then lastCol = headerLastCol
+    If lastCol < 1 Then Exit Sub
+
+    lastRow = used.Row + used.Rows.Count - 1
+    If lastRow < 2 Then Exit Sub
+
+    For rowIndex = lastRow To 2 Step -1
+        If IsBlankDataRow(ws, rowIndex, lastCol) Then
+            ws.Rows(rowIndex).Delete
+        End If
+    Next rowIndex
+End Sub
+
+' 指定行の 1～lastCol がすべて空白か（表示値が空なら空白扱い）
+Private Function IsBlankDataRow(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal lastCol As Long) As Boolean
+    Dim colIndex As Long
+    Dim cellVal As Variant
+
+    IsBlankDataRow = True
+    For colIndex = 1 To lastCol
+        cellVal = ws.Cells(rowIndex, colIndex).Value
+        If IsError(cellVal) Then
+            IsBlankDataRow = False
+            Exit Function
+        End If
+        If Not IsEmpty(cellVal) And Len(Trim$(CStr(cellVal))) > 0 Then
+            IsBlankDataRow = False
+            Exit Function
+        End If
+    Next colIndex
 End Function
 
 Private Function NormalizeHeaderLabel(ByVal raw As String) As String
@@ -884,7 +939,7 @@ Private Sub ForceAdjacentFormula(ByVal ws As Worksheet, ByVal formulaCol As Long
     End If
 
     cell.Formula = "=" & expectedFormula
-    cell.NumberFormat = numberFormat
+    cell.numberFormat = numberFormat
 End Sub
 
 Private Function IsFormulaLikeLabel(ByVal text As String) As Boolean
@@ -1034,7 +1089,7 @@ Private Sub ApplyCanonicalStyles(ByVal ws As Worksheet, ByVal lastRow As Long, B
                 ' 番号・開始・終了・時間・連番は数値の右揃え
                 dataRange.HorizontalAlignment = xlRight
                 If headerLabel = "開始" Or headerLabel = "終了" Or headerLabel = "時間" Then
-                    dataRange.NumberFormat = "h:mm"
+                    dataRange.numberFormat = "h:mm"
                 End If
             Else
                 ' それ以外は文字列の左揃え
@@ -1096,9 +1151,9 @@ Private Sub ApplySummaryNumberFormats(ByVal ws As Worksheet, ByVal startCol As L
 
         formulaText = UCase$(Replace(cell.Formula, "$", ""))
         If InStr(formulaText, "SUM(") > 0 Then
-            cell.NumberFormat = "[h]:mm:ss"
+            cell.numberFormat = "[h]:mm:ss"
         ElseIf InStr(formulaText, "COUNT(") > 0 Or InStr(formulaText, "COUNTA(") > 0 Then
-            cell.NumberFormat = "0.00"
+            cell.numberFormat = "0.00"
         End If
 ContinueLoop:
     Next colIndex
@@ -1205,6 +1260,6 @@ Private Sub ApplyDataAutoFilter(ByVal ws As Worksheet, ByVal lastRow As Long, _
         ws.AutoFilterMode = False
     End If
 
-    ' 番号〜時間は除外し、チケット番号〜チケット状態（またはプロジェクト）だけにフィルタ
+    ' 番号?時間は除外し、チケット番号?チケット状態（またはプロジェクト）だけにフィルタ
     ws.Range(ws.Cells(1, filterFirstCol), ws.Cells(lastRow, filterLastCol)).AutoFilter
 End Sub
