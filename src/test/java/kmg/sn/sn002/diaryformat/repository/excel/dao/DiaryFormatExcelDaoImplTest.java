@@ -308,6 +308,78 @@ public class DiaryFormatExcelDaoImplTest {
     }
 
     /**
+     * alignFile のテスト - 正常系:旧形式の G1=SUM を連番ヘッダへ置き換える
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testAlignFile_normalOldSumHeaderBecomesSequenceLabel() throws Exception {
+
+        /* 期待値の定義 */
+        final List<String> targetHeaders = List.of("番号", "開始", "終了", "時間", "チケット番号", "カテゴリ", "連番", "内容", "チケット状態",
+            "合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)");
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("old-sum-at-g.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            final XSSFRow   row0  = sheet.createRow(0);
+            row0.createCell(0).setCellValue("番号");
+            row0.createCell(1).setCellValue("初め");
+            row0.createCell(2).setCellValue("終わり");
+            row0.createCell(3).setCellValue("時間");
+            row0.createCell(4).setCellValue("内容");
+            row0.createCell(5).setCellValue("合計");
+            row0.createCell(6).setCellFormula("SUM(D:D)");
+
+            final XSSFRow row1 = sheet.createRow(1);
+            row1.createCell(0).setCellValue(7284);
+            row1.createCell(1).setCellValue(7.5d / 24.0d);
+            row1.createCell(2).setCellValue(8.0d / 24.0d);
+            row1.createCell(3).setCellValue(0.5d / 24.0d);
+            row1.createCell(4).setCellValue("Web");
+
+            try (FileOutputStream outputStream = new FileOutputStream(file.toFile())) {
+
+                workbook.write(outputStream);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "old-sum-at-g.xlsx", targetHeaders, List.of(), false);
+
+        /* 検証の準備 */
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
+
+            final XSSFSheet sheet     = workbook.getSheet("1");
+            final XSSFRow   headerRow = sheet.getRow(0);
+            final XSSFRow   dataRow   = sheet.getRow(1);
+
+            /* 検証の実施 */
+            Assertions.assertEquals("success", testResult.getStatus());
+            Assertions.assertEquals(CellType.STRING, headerRow.getCell(6).getCellType());
+            Assertions.assertEquals("連番", headerRow.getCell(6).getStringCellValue());
+            Assertions.assertEquals("SUM(D:D)", headerRow.getCell(10).getCellFormula());
+            Assertions.assertEquals("COUNT(A:A)", headerRow.getCell(12).getCellFormula());
+            Assertions.assertEquals(CellType.FORMULA, dataRow.getCell(6).getCellType());
+            Assertions.assertEquals("COUNTIF(F$2:F2,F2)", dataRow.getCell(6).getCellFormula());
+            Assertions.assertEquals("Web", dataRow.getCell(7).getStringCellValue());
+
+        }
+
+    }
+
+    /**
      * alignFile のテスト - 正常系:内容列移動でも値を保持し時間・連番数式を生成する
      *
      * @since 0.1.0

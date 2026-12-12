@@ -518,12 +518,14 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
         }
 
+        /* 既存数式が残ると型が切り替わらないことがあるため先に消す */
+        target.setBlank();
+
         switch (type) {
 
             case BLANK -> {
 
-                target.setBlank();
-
+                // 既に空白
             }
 
             case BOOLEAN -> {
@@ -558,8 +560,7 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
             default -> {
 
-                target.setBlank();
-
+                // 空白のまま
             }
 
         }
@@ -1816,8 +1817,8 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
                     } else {
 
-                        // ラベルを入れる
-                        cell.setCellValue(targetHeader);
+                        // ラベルを入れる（旧 SUM 数式が残らないよう先に空白化）
+                        this.setCellHeaderLabel(cell, targetHeader);
 
                     }
 
@@ -1946,6 +1947,27 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
     }
 
     /**
+     * ヘッダラベルをセルに設定する。
+     * <p>
+     * 旧形式の合計数式（{@code SUM(D:D)} など）が同じ列に残っていると、
+     * {@link Cell#setCellValue(String)} だけでは FORMULA のまま残ることがあるため、先に空白化する。
+     * </p>
+     *
+     * @since 0.1.0
+     *
+     * @param cell
+     *              セル
+     * @param label
+     *              ラベル
+     */
+    private void setCellHeaderLabel(final Cell cell, final String label) {
+
+        cell.setBlank();
+        cell.setCellValue(label);
+
+    }
+
+    /**
      * 数式をセルに設定する。
      *
      * @since 0.1.0
@@ -1969,6 +1991,7 @@ public class DiaryFormatExcelDaoImpl implements DiaryFormatExcelDao {
 
         }
 
+        cell.setBlank();
         cell.setCellFormula(formula);
 
     }

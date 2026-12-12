@@ -68,7 +68,12 @@ src/main/resources/
   logback-spring.xml         # ログ設定（導入時）
 src/test/java/kmg/sn/sn002/  # main と同じ構成
 frontend/                    # Next.js（App Router）+ TypeScript。詳細は frontend/AGENTS.md
+vba/                         # ローカル Excel 用マクロ（ビルド対象外。詳細は vba/README.md）
+  organize/                  # 日・月シート整理（OrganizeFolderExcels.bas）
+  convert/                   # xls/xlsx → xlsm（ConvertXlsToXlsm.bas）
 ```
+
+`vba/` は `frontend/` と同様にプロジェクト直下の付属ディレクトリであり、Maven / jar / 画面配信の対象外である。Excel 上で手動インポートして使う。Java の `diaryformat`（一括揃え）と役割は並存する。
 
 機能に閉じた汎用処理だけなら、その機能パッケージ内に `infrastructure/` を置いてもよい。全機能で共有するものはルート直下の `infrastructure/` に置く。
 

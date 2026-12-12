@@ -103,6 +103,15 @@ java -jar target/sn002_marathon-diary-analysis_prototype-0.1.0.jar
 
 揃えは原本直書きのため、手順上のバックアップが必須。適用はタイプ単位・ファイル単位・一括を画面から選べる。
 
+## VBA（ローカル）
+
+手元の Excel でフォルダ単位の整理・変換を行うマクロを `vba/` に置いている（jar / 画面からは配信しない）。
+
+- `vba/organize/OrganizeFolderExcels.bas` — 日・月シートの整理と数式補完
+- `vba/convert/ConvertXlsToXlsm.bas` — `.xls` / `.xlsx` → `.xlsm`
+
+一括で再現性のある揃えは Java（`/diary/format/`）を優先する。取り込み手順と役割分担は [vba/README.md](./vba/README.md) を参照。
+
 ### `/api/diary/types` の見方
 
 - `typeCount` / `types`: 見つかったタイプ数と一覧
@@ -150,6 +159,9 @@ frontend/                    # Next.js（App Router）+ TypeScript
   src/features/home/         # トップ
   src/features/diary-format/ # 判別＋揃えワークフロー
   src/features/sample/
+vba/                         # ローカル Excel 用マクロ（ビルド対象外）
+  organize/                  # フォルダ整理
+  convert/                   # xls/xlsx → xlsm
 eclipse/                     # Eclipse の起動構成
 ```
 
