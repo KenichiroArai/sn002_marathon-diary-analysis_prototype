@@ -17,22 +17,34 @@ Spring Boot / Next.js のビルド対象外で、jar や画面からは配信・
 
 ```text
 vba/
-  organize/
-    OrganizeFolderExcels.bas   # 日・月シートの整理と数式補完
   convert/
     ConvertXlsToXlsm.bas       # .xls / .xlsx → .xlsm
+  focus/
+    FocusA1FolderExcels.bas    # 各シートを A1 フォーカス（フォーマット統一前の準備）
+  organize/
+    OrganizeFolderExcels.bas   # 日・月シートの整理と数式補完
 ```
+
+推奨の手元実行順: `convert` → `focus` → `organize`（または Java `diaryformat`）。
+
+### convert — `ConvertXlsToXlsm`
+
+- 公開手続き: `ConvertXlsToXlsm`
+- 指定フォルダ配下の `.xls` / `.xlsx` を `.xlsm` へ変換する
+
+### focus — `FocusA1FolderExcels`
+
+- 公開手続き: `FocusA1FolderExcels`
+- 指定フォルダ配下の Excel を再帰処理し、各ワークシートの表示・選択を A1 に揃える
+- ウィンドウ枠の固定がある場合はいったん解除して A1 へスクロール／選択し、元の固定位置へ戻す
+- `管理.xlsx` およびマクロ実行中の自身のブックはスキップする
+- フォーマット統一（`organize` や Java `diaryformat`）の前準備として使う
 
 ### organize — `OrganizeFolderExcels`
 
 - 公開手続き: `OrganizeFolderExcels`
 - 指定フォルダ配下の Excel を再帰処理する
 - 日シートのヘッダ正規化、時間・連番数式の補完、合計時間／合計数の隣接数式、書式・AutoFilter、月シートの再構築など
-
-### convert — `ConvertXlsToXlsm`
-
-- 公開手続き: `ConvertXlsToXlsm`
-- 指定フォルダ配下の `.xls` / `.xlsx` を `.xlsm` へ変換する
 
 ## Excel への取り込み方
 
