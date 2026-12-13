@@ -21,5 +21,10 @@ export async function fetchDiaryTypes(refresh: boolean): Promise<DiaryTypesRespo
     result = await apiGet<DiaryTypesResponse>("/api/diary/types");
   }
 
+  // 古いサーバ向けに fromCache 欠落を補う
+  result = {
+    ...result,
+    fromCache: result.fromCache === true,
+  };
   return result;
 }

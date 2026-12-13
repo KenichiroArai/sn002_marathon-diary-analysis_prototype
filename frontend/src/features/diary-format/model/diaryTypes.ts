@@ -32,4 +32,6 @@ export type DiaryTypesResponse = {
   types: DiaryTypeItem[];
   errors: DiaryTypeError[];
   baseline: DiaryTypeBaseline | null;
+  /** サーバ側キャッシュから返したか */
+  fromCache: boolean;
 };

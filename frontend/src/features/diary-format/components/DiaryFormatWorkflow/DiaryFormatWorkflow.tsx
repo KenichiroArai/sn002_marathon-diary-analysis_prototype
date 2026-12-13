@@ -24,6 +24,7 @@ const CHUNK_SIZE = 1;
 export function DiaryFormatWorkflow() {
   const { data, error, loading, runSurvey } = useDiaryTypes();
   const [stepId, setStepId] = useState<WorkflowStepId>("survey");
+  const [useCache, setUseCache] = useState<boolean>(true);
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
   const [dryRunResults, setDryRunResults] = useState<DiaryFormatAlignFileResult[]>([]);
   const [applyResults, setApplyResults] = useState<DiaryFormatAlignFileResult[]>([]);
@@ -56,11 +57,49 @@ export function DiaryFormatWorkflow() {
   const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
 
   /**
+   * 進捗表示を初期化する。
+   */
+  const resetProgress = () => {
+    setProgressDone(0);
+    setProgressTotal(0);
+    setCurrentPath("");
+  };
+
+  /**
+   * 選択・バックアップ・結果・進捗など手順横断の状態を初期化する。
+   */
+  const resetWorkflowExtras = () => {
+    setSelectedPaths([]);
+    setDryRunResults([]);
+    setApplyResults([]);
+    setBackupPath(null);
+    setBackupDone(false);
+    resetProgress();
+    setActionError(null);
+  };
+
+  /**
+   * 手順1へ戻し、横断状態をクリアする。
+   */
+  const returnToSurvey = () => {
+    resetWorkflowExtras();
+    setStepId("survey");
+  };
+
+  /**
    * 判別を実行する。
    */
   const handleSurvey = async (refresh: boolean) => {
     setActionError(null);
     await runSurvey(refresh);
+
+    /* 再判別手順か */
+    if (stepId === "resSurvey") {
+      // 再判別の場合
+
+      // 差分が変わるため選択を捨てる
+      setSelectedPaths([]);
+    }
   };
 
   /**
@@ -216,7 +255,8 @@ export function DiaryFormatWorkflow() {
     if (previous !== null) {
       // ある場合
 
-      // 戻る
+      // 進捗の持ち越しを防ぐ
+      resetProgress();
       setStepId(previous);
     }
   };
@@ -231,13 +271,25 @@ export function DiaryFormatWorkflow() {
     if (next !== null) {
       // ある場合
 
-      // 進む
+      // 進捗の持ち越しを防ぐ
+      resetProgress();
+
+      /* 適用手順へ入るか */
+      if (next === "apply") {
+        // 入る場合
+
+        // 前回の適用結果を捨てて未実行にする
+        setApplyResults([]);
+      }
+
       setStepId(next);
     }
   };
 
   const progressPercent =
     progressTotal === 0 ? 0 : Math.round((progressDone / progressTotal) * 100);
+  const currentStepNumber =
+    WORKFLOW_STEPS.find((item) => item.id === stepId)?.number ?? 1;
 
   return (
     <section>
@@ -249,7 +301,7 @@ export function DiaryFormatWorkflow() {
       <ol className={styles.steps}>
         {WORKFLOW_STEPS.map((step) => {
           const current = step.id === stepId;
-          const done = step.number < (WORKFLOW_STEPS.find((item) => item.id === stepId)?.number ?? 1);
+          const done = step.number < currentStepNumber;
           const className = current
             ? `${styles.stepItem} ${styles.stepCurrent}`
             : done
@@ -258,7 +310,10 @@ export function DiaryFormatWorkflow() {
 
           return (
             <li key={step.id} className={className}>
-              {String(step.number)}. {step.title}
+              <span className={styles.stepNumber} aria-hidden="true">
+                {done ? "✓" : String(step.number)}
+              </span>
+              <span className={styles.stepTitle}>{step.title}</span>
             </li>
           );
         })}
@@ -269,12 +324,23 @@ export function DiaryFormatWorkflow() {
       {stepId === "survey" ? (
         <div className={styles.panel}>
           <div className={styles.actions}>
+            <label className={styles.cacheOption}>
+              <input
+                type="checkbox"
+                checked={useCache}
+                disabled={loading || busy}
+                onChange={(event) => {
+                  setUseCache(event.target.checked);
+                }}
+              />
+              キャッシュを使う
+            </label>
             <button
               type="button"
               className={`${styles.button} ${styles.buttonPrimary}`}
               disabled={loading || busy}
               onClick={() => {
-                void handleSurvey(false);
+                void handleSurvey(!useCache);
               }}
             >
               判別する
@@ -288,6 +354,17 @@ export function DiaryFormatWorkflow() {
               次へ（対象選択）
             </button>
           </div>
+          {data !== null ? (
+            <p className={styles.cacheBadgeRow}>
+              <span
+                className={
+                  data.fromCache ? styles.cacheBadgeCached : styles.cacheBadgeFresh
+                }
+              >
+                {data.fromCache ? "キャッシュ返却" : "再走査済み"}
+              </span>
+            </p>
+          ) : null}
           {loading ? (
             <p className={styles.status}>
               読み込み中...（Excel が多い場合は初回に1分程度かかることがあります）
@@ -401,8 +478,8 @@ export function DiaryFormatWorkflow() {
           </div>
           {busy ? (
             <div className={styles.progress}>
-              <p>
-                進行中: {String(progressDone)} / {String(progressTotal)}
+              <p className={styles.progressLabel}>
+                予定確認の進行: {String(progressDone)} / {String(progressTotal)}
                 {currentPath !== "" ? `（${currentPath}）` : ""}
               </p>
               <div className={styles.progressBar}>
@@ -525,15 +602,17 @@ export function DiaryFormatWorkflow() {
               次へ（再判別）
             </button>
           </div>
-          <div className={styles.progress}>
-            <p>
-              進行状況: {String(progressDone)} / {String(progressTotal || selectedPaths.length)}
-              {currentPath !== "" ? `（${currentPath}）` : ""}
-            </p>
-            <div className={styles.progressBar}>
-              <div className={styles.progressFill} style={{ width: `${String(progressPercent)}%` }} />
+          {busy || (applyResults.length > 0 && progressTotal > 0) ? (
+            <div className={styles.progress}>
+              <p className={styles.progressLabel}>
+                適用の進行: {String(progressDone)} / {String(progressTotal)}
+                {currentPath !== "" ? `（${currentPath}）` : ""}
+              </p>
+              <div className={styles.progressBar}>
+                <div className={styles.progressFill} style={{ width: `${String(progressPercent)}%` }} />
+              </div>
             </div>
-          </div>
+          ) : null}
           {applyResults.length > 0 ? (
             <ul className={styles.logList}>
               {applyResults.map((item) => (
@@ -566,13 +645,22 @@ export function DiaryFormatWorkflow() {
               type="button"
               className={styles.button}
               disabled={loading || busy}
-              onClick={() => {
-                setStepId("survey");
-              }}
+              onClick={returnToSurvey}
             >
               手順1へ戻る
             </button>
           </div>
+          {data !== null ? (
+            <p className={styles.cacheBadgeRow}>
+              <span
+                className={
+                  data.fromCache ? styles.cacheBadgeCached : styles.cacheBadgeFresh
+                }
+              >
+                {data.fromCache ? "キャッシュ返却" : "再走査済み"}
+              </span>
+            </p>
+          ) : null}
           {loading ? <p className={styles.status}>再判別中...</p> : null}
           {error !== null ? <p className={styles.warn}>{error}</p> : null}
           {data !== null ? <DiaryTypeSurvey data={data} /> : null}

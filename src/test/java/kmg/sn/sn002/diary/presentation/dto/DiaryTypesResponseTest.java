@@ -82,6 +82,8 @@ public class DiaryTypesResponseTest {
         Assertions.assertEquals("2011年/a.xlsx", response.getBaseline().getPath());
         Assertions.assertEquals(Integer.valueOf(2011), response.getBaseline().getYear());
         Assertions.assertEquals("T1", response.getBaseline().getTypeId());
+        Assertions.assertFalse(response.isFromCache());
+        Assertions.assertTrue(response.withFromCache(true).isFromCache());
         Assertions.assertEquals(abs, fileModel.getAbsolutePath());
         Assertions.assertEquals("a.xlsx", fileModel.getRelativePath());
         Assertions.assertEquals("xlsx", fileModel.getExtension());

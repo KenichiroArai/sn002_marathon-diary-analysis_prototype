@@ -106,10 +106,14 @@ public class DiaryTypeServiceImplTest {
         Assertions.assertEquals("2011年/a.xlsx", testResult.getBaseline().getPath());
         Assertions.assertEquals(Integer.valueOf(2011), testResult.getBaseline().getYear());
         Assertions.assertEquals("T1", testResult.getBaseline().getTypeId());
+        Assertions.assertFalse(testResult.isFromCache());
 
         /* 2 回目はキャッシュを返す */
         final DiaryTypesResponse cached = testTarget.getTypes();
-        Assertions.assertSame(testResult, cached);
+        Assertions.assertTrue(cached.isFromCache());
+        Assertions.assertEquals(testResult.getRootDir(), cached.getRootDir());
+        Assertions.assertEquals(testResult.getFileCount(), cached.getFileCount());
+        Assertions.assertEquals(testResult.getTypeCount(), cached.getTypeCount());
         Mockito.verify(logic, Mockito.times(1)).survey(org.mockito.ArgumentMatchers.eq(root),
             org.mockito.ArgumentMatchers.anyInt());
 
@@ -165,6 +169,8 @@ public class DiaryTypeServiceImplTest {
         final DiaryTypesResponse second = testTarget.getTypes(true);
 
         /* 検証の実施 */
+        Assertions.assertFalse(first.isFromCache());
+        Assertions.assertFalse(second.isFromCache());
         Assertions.assertNotSame(first, second);
         Mockito.verify(logic, Mockito.times(2)).survey(org.mockito.ArgumentMatchers.eq(root),
             org.mockito.ArgumentMatchers.anyInt());

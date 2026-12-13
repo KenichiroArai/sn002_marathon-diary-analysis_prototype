@@ -140,9 +140,10 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
             // キャッシュがある場合
 
-            // 再利用する
+            // キャッシュフラグ付きで返す
             DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: キャッシュを返却 rootDir={}", rootDir); //$NON-NLS-1$
-            return cached;
+            result = cached.withFromCache(true);
+            return result;
 
         }
 
@@ -152,7 +153,7 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
         final long startMillis = System.currentTimeMillis();
 
         final DiaryTypeSurveyModel survey = this.surveyLogic.survey(rootDir, parallelism);
-        result = this.toResponse(survey);
+        result = this.toResponse(survey).withFromCache(false);
 
         this.cachedResponse = result;
 

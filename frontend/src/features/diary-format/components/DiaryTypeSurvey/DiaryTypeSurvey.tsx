@@ -69,58 +69,56 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
         ゴール: すべてのファイルを最新タイプのフォーマットへ揃える
       </p>
 
-      <div className={styles.tableWrap}>
-        <table className={styles.summaryTable}>
-          <caption className={styles.caption}>洗い出し概要</caption>
-          <tbody>
-            <tr>
-              <th scope="row">ルート</th>
-              <td>{data.rootDir || "(未設定)"}</td>
-            </tr>
-            <tr>
-              <th scope="row">最新ファイル（基準）</th>
-              <td>{baseline === null ? "(なし)" : baseline.path}</td>
-            </tr>
-          </tbody>
-        </table>
-        <table className={styles.summaryTable}>
-          <thead>
-            <tr>
-              <th>ファイル数</th>
-              <th>タイプ数</th>
-              <th>エラー数</th>
-              <th>最新の年</th>
-              <th>最新タイプ</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{data.fileCount}</td>
-              <td>{data.typeCount}</td>
-              <td>{data.errorCount}</td>
-              <td>{baselineYearLabel}</td>
-              <td>{baselineTypeId ?? "(なし)"}</td>
-            </tr>
-          </tbody>
-        </table>
-        <table className={styles.summaryTable}>
-          <thead>
-            <tr>
-              <th>一致（タイプ数）</th>
-              <th>差分（タイプ数）</th>
-              <th>一致（ファイル数）</th>
-              <th>差分（ファイル数）</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{matchTypeCount}</td>
-              <td>{diffTypeCount}</td>
-              <td>{matchFileCount}</td>
-              <td>{diffFileCount}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div className={styles.summaryBlock}>
+        <h2 className={styles.caption}>洗い出し概要</h2>
+        <dl className={styles.infoList}>
+          <div className={styles.infoItem}>
+            <dt>ルート</dt>
+            <dd>{data.rootDir || "(未設定)"}</dd>
+          </div>
+          <div className={styles.infoItem}>
+            <dt>最新ファイル（基準）</dt>
+            <dd>{baseline === null ? "(なし)" : baseline.path}</dd>
+          </div>
+        </dl>
+        <div className={styles.metricGrid}>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>ファイル数</span>
+            <span className={styles.metricValue}>{data.fileCount}</span>
+          </div>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>タイプ数</span>
+            <span className={styles.metricValue}>{data.typeCount}</span>
+          </div>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>エラー数</span>
+            <span className={styles.metricValue}>{data.errorCount}</span>
+          </div>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>最新の年</span>
+            <span className={styles.metricValue}>{baselineYearLabel}</span>
+          </div>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>最新タイプ</span>
+            <span className={styles.metricValue}>{baselineTypeId ?? "(なし)"}</span>
+          </div>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>一致タイプ</span>
+            <span className={styles.metricValue}>{matchTypeCount}</span>
+          </div>
+          <div className={`${styles.metricCard} ${styles.metricCardAccent}`}>
+            <span className={styles.metricLabel}>差分タイプ</span>
+            <span className={styles.metricValue}>{diffTypeCount}</span>
+          </div>
+          <div className={styles.metricCard}>
+            <span className={styles.metricLabel}>一致ファイル</span>
+            <span className={styles.metricValue}>{matchFileCount}</span>
+          </div>
+          <div className={`${styles.metricCard} ${styles.metricCardAccent}`}>
+            <span className={styles.metricLabel}>差分ファイル</span>
+            <span className={styles.metricValue}>{diffFileCount}</span>
+          </div>
+        </div>
       </div>
 
       {baselineType !== null ? (
