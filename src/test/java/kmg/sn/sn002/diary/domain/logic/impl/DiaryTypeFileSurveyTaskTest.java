@@ -52,7 +52,7 @@ public class DiaryTypeFileSurveyTaskTest {
         final Path          file = root.resolve("2010年/a.xlsx");
         final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
         Mockito.when(dao.readExcelFile(root, file)).thenReturn(
-            new DiaryExcelFileDto(file, "2010年/a.xlsx", "xlsx", List.of("1"), List.of("番号", "開始")));
+            new DiaryExcelFileDto(file, "2010年/a.xlsx", "xlsx", List.of("1"), List.of("番号", "開始"), true));
 
         final DiaryTypeFileSurveyTask testTarget
             = new DiaryTypeFileSurveyTask(dao, new DiaryTypeClassifyLogic(), root, file);
@@ -65,6 +65,7 @@ public class DiaryTypeFileSurveyTaskTest {
         Assertions.assertEquals("2010年/a.xlsx", testResult.getRelativePath());
         Assertions.assertEquals(DaySheetNamingTypes.NUMBER, testResult.getNaming());
         Assertions.assertEquals(Integer.valueOf(2010), testResult.getYear());
+        Assertions.assertTrue(testResult.isSequenceFormulaMissing());
 
     }
 

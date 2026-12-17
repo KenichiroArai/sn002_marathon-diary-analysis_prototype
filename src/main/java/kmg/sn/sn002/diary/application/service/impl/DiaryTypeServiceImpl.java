@@ -213,7 +213,7 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
             types.add(new DiaryTypeItemDto(group.getId(), group.getDaySheetNaming().get(), group.getHeaders(),
                 group.getFileCount(), group.getYearFrom(), group.getYearTo(), group.getExtensions(),
-                group.getSampleFiles()));
+                group.getSampleFiles(), group.getSequenceFormulaMissingCount(), group.getSequenceFormulaMissingFiles()));
 
         }
 

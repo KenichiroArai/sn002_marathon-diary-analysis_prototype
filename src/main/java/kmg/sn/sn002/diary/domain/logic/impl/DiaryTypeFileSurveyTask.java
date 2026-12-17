@@ -112,7 +112,7 @@ public class DiaryTypeFileSurveyTask implements Callable<DiaryTypeFileSurveyOutc
                 final String       fingerprint = this.classifyLogic.createFingerprint(headers, naming);
                 final Integer      year        = this.classifyLogic.extractYear(model.getRelativePath());
                 outcome = new DiaryTypeFileSurveyOutcome(model.getRelativePath(), model.getExtension(), headers, naming,
-                    fingerprint, year);
+                    fingerprint, year, model.isSequenceFormulaMissing());
 
             }
 

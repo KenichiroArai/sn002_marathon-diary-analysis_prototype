@@ -40,8 +40,8 @@ export function buildHeaderGuidance(comparison: BaselineComparison): string[] {
   let result: string[];
 
   /* 基準そのものか */
-  if (comparison.isBaseline) {
-    // 基準の場合
+  if (comparison.isBaseline && !comparison.sequenceFormulaMissing) {
+    // 基準で、連番数式も揃っている場合
 
     // 現状維持だけ
     result = ["現状維持（直し不要）"];
@@ -84,7 +84,15 @@ export function buildHeaderGuidance(comparison: BaselineComparison): string[] {
     }
   }
 
-  /* 命名もヘッダも差が無いか */
+  /* 連番数式が欠けているか */
+  if (comparison.sequenceFormulaMissing) {
+    // 欠けている場合
+
+    // 数式の欠落を出す
+    lines.push("連番の数式が無い");
+  }
+
+  /* 命名もヘッダも連番も差が無いか */
   if (lines.length === 0 && comparison.namingSame) {
     // 差が無い場合
 

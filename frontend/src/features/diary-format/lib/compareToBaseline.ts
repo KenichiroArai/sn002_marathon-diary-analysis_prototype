@@ -8,6 +8,7 @@ export type BaselineComparison = {
   headersExtra: string[];
   headersOrderDiffers: boolean;
   headersSame: boolean;
+  sequenceFormulaMissing: boolean;
 };
 
 /**
@@ -32,6 +33,7 @@ export function compareToBaseline(
       headersExtra: [],
       headersOrderDiffers: false,
       headersSame: true,
+      sequenceFormulaMissing: type.sequenceFormulaMissingCount > 0,
     };
     return result;
   }
@@ -48,6 +50,7 @@ export function compareToBaseline(
       headersExtra: [],
       headersOrderDiffers: false,
       headersSame: true,
+      sequenceFormulaMissing: type.sequenceFormulaMissingCount > 0,
     };
     return result;
   }
@@ -69,7 +72,60 @@ export function compareToBaseline(
     headersExtra,
     headersOrderDiffers,
     headersSame,
+    sequenceFormulaMissing: type.sequenceFormulaMissingCount > 0,
   };
+  return result;
+}
+
+/**
+ * タイプを差ありとして扱うか。
+ * ヘッダタイプが基準と違うか、連番数式が欠けているファイルがあるときに差ありとする。
+ */
+export function isDiffType(type: DiaryTypeItem, baselineTypeId: string | null): boolean {
+  let result: boolean;
+  const missing = type.sequenceFormulaMissingCount > 0;
+
+  /* 基準が無いか */
+  if (baselineTypeId === null) {
+    // 無い場合
+
+    // 全タイプを差あり扱い
+    result = true;
+  } else if (type.id !== baselineTypeId) {
+    // 基準と違うタイプの場合
+
+    // 差あり
+    result = true;
+  } else {
+    // 基準タイプの場合
+
+    // 連番数式の欠落があるときだけ差あり
+    result = missing;
+  }
+
+  return result;
+}
+
+/**
+ * 差ありとして選択・表示するファイルを返す。
+ * 基準タイプは欠落ファイルだけ、それ以外は所属ファイル全部を返す。
+ */
+export function listDiffFiles(type: DiaryTypeItem, baselineTypeId: string | null): string[] {
+  let result: string[];
+
+  /* 基準タイプで、ヘッダは一致しているか */
+  if (baselineTypeId !== null && type.id === baselineTypeId) {
+    // 基準タイプの場合
+
+    // 欠落ファイルだけ
+    result = [...type.sequenceFormulaMissingFiles];
+  } else {
+    // それ以外の場合
+
+    // 所属ファイル全部
+    result = [...type.sampleFiles];
+  }
+
   return result;
 }
 

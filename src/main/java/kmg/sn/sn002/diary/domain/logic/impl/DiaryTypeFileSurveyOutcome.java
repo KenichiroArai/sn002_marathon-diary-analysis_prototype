@@ -65,6 +65,13 @@ public class DiaryTypeFileSurveyOutcome {
     private final Integer year;
 
     /**
+     * 連番数式が欠けているか
+     *
+     * @since 0.1.0
+     */
+    private final boolean sequenceFormulaMissing;
+
+    /**
      * エラーメッセージ
      *
      * @since 0.1.0
@@ -72,7 +79,7 @@ public class DiaryTypeFileSurveyOutcome {
     private final String errorMessage;
 
     /**
-     * 成功結果のコンストラクタ
+     * 成功結果のコンストラクタ。連番数式の欠落は無しとする。
      *
      * @since 0.1.0
      *
@@ -92,6 +99,34 @@ public class DiaryTypeFileSurveyOutcome {
     public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
         final DaySheetNamingTypes naming, final String fingerprint, final Integer year) {
 
+        this(relativePath, extension, headers, naming, fingerprint, year, false);
+
+    }
+
+    /**
+     * 成功結果のコンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param relativePath
+     *                                  相対パス
+     * @param extension
+     *                                  拡張子
+     * @param headers
+     *                                  ヘッダ
+     * @param naming
+     *                                  命名パターン
+     * @param fingerprint
+     *                                  指紋
+     * @param year
+     *                                  年
+     * @param sequenceFormulaMissing
+     *                                  連番数式が欠けているか
+     */
+    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
+        final DaySheetNamingTypes naming, final String fingerprint, final Integer year,
+        final boolean sequenceFormulaMissing) {
+
         this.success = true;
         this.relativePath = relativePath;
         this.extension = extension;
@@ -99,6 +134,7 @@ public class DiaryTypeFileSurveyOutcome {
         this.naming = naming;
         this.fingerprint = fingerprint;
         this.year = year;
+        this.sequenceFormulaMissing = sequenceFormulaMissing;
         this.errorMessage = null;
 
     }
@@ -122,6 +158,7 @@ public class DiaryTypeFileSurveyOutcome {
         this.naming = null;
         this.fingerprint = null;
         this.year = null;
+        this.sequenceFormulaMissing = false;
         this.errorMessage = errorMessage;
 
     }
@@ -234,6 +271,20 @@ public class DiaryTypeFileSurveyOutcome {
     public boolean isSuccess() {
 
         final boolean result = this.success;
+        return result;
+
+    }
+
+    /**
+     * 連番数式が欠けているかを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 欠けているなら true
+     */
+    public boolean isSequenceFormulaMissing() {
+
+        final boolean result = this.sequenceFormulaMissing;
         return result;
 
     }

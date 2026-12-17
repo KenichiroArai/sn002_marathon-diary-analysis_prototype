@@ -83,7 +83,7 @@ public class DiaryTypeServiceImplTest {
         final DiaryPropertiesModel   properties = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeSurveyLogic   logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
         final DiaryTypeGroupModel    group      = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER,
-            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1), List.of("a.xlsx"));
+            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1), List.of("a.xlsx"), 1, List.of("a.xlsx"));
         final DiaryTypeBaselineModel baseline   = new DiaryTypeBaselineModel("2011年/a.xlsx", 2011, "T1");
         final DiaryTypeSurveyModel   survey     = new DiaryTypeSurveyModel(root.toString(), 1, List.of(group),
             List.of(new DiaryTypeErrorModel("b.xlsx", "e")), baseline);
@@ -101,6 +101,8 @@ public class DiaryTypeServiceImplTest {
         Assertions.assertEquals(1, testResult.getErrorCount());
         Assertions.assertEquals("T1", testResult.getTypes().get(0).getId());
         Assertions.assertEquals("Number", testResult.getTypes().get(0).getDaySheetNaming());
+        Assertions.assertEquals(1, testResult.getTypes().get(0).getSequenceFormulaMissingCount());
+        Assertions.assertEquals(List.of("a.xlsx"), testResult.getTypes().get(0).getSequenceFormulaMissingFiles());
         Assertions.assertEquals("b.xlsx", testResult.getErrors().get(0).getPath());
         Assertions.assertNotNull(testResult.getBaseline());
         Assertions.assertEquals("2011年/a.xlsx", testResult.getBaseline().getPath());

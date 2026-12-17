@@ -105,7 +105,8 @@ public class DiaryTypeSurveyLogicImpl implements DiaryTypeSurveyLogic {
 
         }
 
-        accumulator.add(outcome.getRelativePath(), outcome.getExtension(), outcome.getYear());
+        accumulator.add(outcome.getRelativePath(), outcome.getExtension(), outcome.getYear(),
+            outcome.isSequenceFormulaMissing());
         latest.offer(outcome.getRelativePath(), outcome.getYear(), fingerprint);
 
     }

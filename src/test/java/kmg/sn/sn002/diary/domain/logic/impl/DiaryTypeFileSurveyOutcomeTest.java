@@ -52,6 +52,11 @@ public class DiaryTypeFileSurveyOutcomeTest {
         Assertions.assertEquals("fp", testTarget.getFingerprint());
         Assertions.assertEquals(Integer.valueOf(2010), testTarget.getYear());
         Assertions.assertNull(testTarget.getErrorMessage());
+        Assertions.assertFalse(testTarget.isSequenceFormulaMissing());
+
+        final DiaryTypeFileSurveyOutcome missing = new DiaryTypeFileSurveyOutcome("a.xlsx", "xlsx", List.of("番号"),
+            DaySheetNamingTypes.NUMBER, "fp", Integer.valueOf(2010), true);
+        Assertions.assertTrue(missing.isSequenceFormulaMissing());
 
     }
 
@@ -75,6 +80,7 @@ public class DiaryTypeFileSurveyOutcomeTest {
         Assertions.assertNull(testTarget.getNaming());
         Assertions.assertNull(testTarget.getFingerprint());
         Assertions.assertNull(testTarget.getYear());
+        Assertions.assertFalse(testTarget.isSequenceFormulaMissing());
 
     }
 

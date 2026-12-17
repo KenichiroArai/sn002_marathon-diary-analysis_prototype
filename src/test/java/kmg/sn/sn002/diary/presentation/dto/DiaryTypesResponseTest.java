@@ -89,6 +89,16 @@ public class DiaryTypesResponseTest {
         Assertions.assertEquals("xlsx", fileModel.getExtension());
         Assertions.assertEquals(List.of("1"), fileModel.getSheetNames());
         Assertions.assertEquals(List.of("番号"), fileModel.getRawHeaders());
+        Assertions.assertFalse(fileModel.isSequenceFormulaMissing());
+        Assertions.assertEquals(0, item.getSequenceFormulaMissingCount());
+        Assertions.assertEquals(List.of(), item.getSequenceFormulaMissingFiles());
+        Assertions.assertEquals(0, group.getSequenceFormulaMissingCount());
+        Assertions.assertEquals(List.of(), group.getSequenceFormulaMissingFiles());
+
+        final DiaryTypeItemDto missingItem = new DiaryTypeItemDto("T1", "Number", List.of("番号"), 1, 2010, 2011,
+            Map.of("xlsx", 1), List.of("a.xlsx"), 1, List.of("a.xlsx"));
+        Assertions.assertEquals(1, missingItem.getSequenceFormulaMissingCount());
+        Assertions.assertEquals(List.of("a.xlsx"), missingItem.getSequenceFormulaMissingFiles());
         Assertions.assertEquals("T1", group.getId());
         Assertions.assertEquals(DaySheetNamingTypes.NUMBER, group.getDaySheetNaming());
         Assertions.assertEquals(List.of("番号"), group.getHeaders());

@@ -4,7 +4,9 @@ import { buildHeaderGuidance, buildNamingGuidance } from "../../lib/buildDiffGui
 import { buildDiffTypesCsv } from "../../lib/buildDiffTypesCsv";
 import {
   compareToBaseline,
+  isDiffType,
   isExtraHeader,
+  listDiffFiles,
   sortTypesForDisplay,
 } from "../../lib/compareToBaseline";
 import { downloadTextFile } from "../../lib/downloadTextFile";
@@ -31,12 +33,18 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
       ? null
       : (data.types.find((type) => type.id === baselineTypeId) ?? null);
   const sortedTypes = sortTypesForDisplay(data.types, baselineTypeId);
-  const diffTypes = sortedTypes.filter((type) => type.id !== baselineTypeId);
-  const matchTypeCount = baselineTypeId === null ? 0 : 1;
-  const diffTypeCount =
-    baselineTypeId === null ? data.types.length : Math.max(0, data.types.length - 1);
-  const matchFileCount = baselineType?.fileCount ?? 0;
-  const diffFileCount = diffTypes.reduce((sum, type) => sum + type.fileCount, 0);
+  const diffTypes = sortedTypes.filter((type) => isDiffType(type, baselineTypeId));
+  const baselineMissingCount = baselineType?.sequenceFormulaMissingCount ?? 0;
+  const matchTypeCount =
+    baselineTypeId === null || baselineMissingCount > 0 ? 0 : 1;
+  const diffTypeCount = diffTypes.length;
+  const baselineFileCount = baselineType?.fileCount ?? 0;
+  const matchFileCount = Math.max(0, baselineFileCount - baselineMissingCount);
+  const diffFileCount = diffTypes.reduce(
+    (sum, type) => sum + listDiffFiles(type, baselineTypeId).length,
+    0,
+  );
+  const baselineHasDiff = baselineMissingCount > 0;
   const baselineYearLabel =
     baseline === null || baseline.year === null ? "-" : String(baseline.year);
   const canDownloadDiffCsv = diffTypes.length > 0;
@@ -140,7 +148,11 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
               <tbody>
                 <tr className={styles.baselineRow}>
                   <td>
-                    <span className={styles.statusKeep}>最新（現状維持）</span>
+                    {baselineHasDiff ? (
+                      <span className={styles.statusDiff}>差あり</span>
+                    ) : (
+                      <span className={styles.statusKeep}>最新（現状維持）</span>
+                    )}
                   </td>
                   <td>{baselineType.id}</td>
                   <td>{baselineType.daySheetNaming}</td>
@@ -206,6 +218,7 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
                   const headerGuidance =
                     baselineTypeId === null ? [] : buildHeaderGuidance(comparison);
                   const baselineHeaders = baselineType?.headers ?? [];
+                  const filePaths = listDiffFiles(type, baselineTypeId);
 
                   return (
                     <tr key={type.id}>
@@ -252,7 +265,7 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
                       <td>{extensionLabel}</td>
                       <td>
                         <ul className={styles.samples}>
-                          {type.sampleFiles.map((sample) => (
+                          {filePaths.map((sample) => (
                             <li key={sample}>{sample}</li>
                           ))}
                         </ul>

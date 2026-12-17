@@ -14,6 +14,10 @@ export type DiaryTypeItem = {
   yearTo: number | null;
   extensions: Record<string, number>;
   sampleFiles: string[];
+  /** 連番数式が欠けているファイル数 */
+  sequenceFormulaMissingCount: number;
+  /** 連番数式が欠けているファイル */
+  sequenceFormulaMissingFiles: string[];
 };
 
 /** 基準ファイル（最新ファイル） */

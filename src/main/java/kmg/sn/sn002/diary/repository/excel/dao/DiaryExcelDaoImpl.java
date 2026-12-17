@@ -5,8 +5,10 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import org.apache.poi.openxml4j.util.ZipSecureFile;
@@ -19,6 +21,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Repository;
 
+import kmg.core.infrastructure.type.KmgString;
 import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diary.domain.repository.excel.dao.DiaryExcelDao;
@@ -42,6 +45,69 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
      * @since 0.1.0
      */
     private static final double MIN_INFLATE_RATIO = 0.001d;
+
+    /**
+     * ヘッダ: 番号
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_NUMBER = "番号"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 開始
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_START = "開始"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 終了
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_END = "終了"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 内容
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_CONTENT = "内容"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: カテゴリ
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_CATEGORY = "カテゴリ"; //$NON-NLS-1$
+
+    /**
+     * ヘッダ: 連番
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_SEQUENCE = "連番"; //$NON-NLS-1$
+
+    /**
+     * 旧ヘッダ: 初め
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_START_OLD_HAJIME = "初め"; //$NON-NLS-1$
+
+    /**
+     * 旧ヘッダ: 始め
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_START_OLD_HAJIME_ALT = "始め"; //$NON-NLS-1$
+
+    /**
+     * 旧ヘッダ: 終わり
+     *
+     * @since 0.1.0
+     */
+    private static final String LABEL_END_OLD = "終わり"; //$NON-NLS-1$
 
     static {
 
@@ -150,6 +216,7 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
             }
 
             final List<String> rawHeaders;
+            final boolean      sequenceFormulaMissing;
 
             if (daySheet == null) {
 
@@ -157,17 +224,20 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
                 // ヘッダは空
                 rawHeaders = List.of();
+                sequenceFormulaMissing = false;
 
             } else {
 
                 // 日シートがある場合
 
-                // 1 行目を読む
+                // 1 行目と連番数式を読む
                 rawHeaders = this.readFirstRowLabels(daySheet);
+                sequenceFormulaMissing = this.hasSequenceFormulaMissing(daySheet);
 
             }
 
-            result = new DiaryExcelFileDto(file, relativePath, extension, sheetNames, rawHeaders);
+            result = new DiaryExcelFileDto(file, relativePath, extension, sheetNames, rawHeaders,
+                sequenceFormulaMissing);
 
         }
 
@@ -260,6 +330,353 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
         }
 
+        return result;
+
+    }
+
+    /**
+     * 先頭日シートで、日記データ行の連番が数式かを判定する。
+     * <p>
+     * ヘッダに {@code 連番} と {@code カテゴリ} があるときだけ見る。数式ヘッダ列は対象外とする。
+     * </p>
+     *
+     * @since 0.1.0
+     *
+     * @param sheet
+     *              先頭日シート
+     *
+     * @return 欠落があるなら true
+     */
+    private boolean hasSequenceFormulaMissing(final Sheet sheet) {
+
+        boolean                    result      = false;
+        final Map<String, Integer> columns     = this.buildHeaderColumnMap(sheet.getRow(0));
+        final Integer              sequenceCol = columns.get(DiaryExcelDaoImpl.LABEL_SEQUENCE);
+        final Integer              categoryCol = columns.get(DiaryExcelDaoImpl.LABEL_CATEGORY);
+
+        /* 連番とカテゴリが揃っているか */
+        if ((sequenceCol == null) || (categoryCol == null)) {
+
+            // 揃っていない場合
+
+            // 判定しない
+            return result;
+
+        }
+
+        final int lastRow = sheet.getLastRowNum();
+
+        for (int rowIndex = 1; rowIndex <= lastRow; rowIndex++) {
+
+            final Row     row      = sheet.getRow(rowIndex);
+            final boolean dataRow  = this.isDiaryDataRow(row, columns);
+
+            /* 日記データ行か */
+            if (!dataRow) {
+
+                // データ行ではない場合
+
+                // 飛ばす
+                continue;
+
+            }
+
+            final boolean formula = this.isSequenceFormulaCell(row, sequenceCol.intValue());
+
+            /* 連番が数式か */
+            if (!formula) {
+
+                // 数式ではない場合
+
+                // 欠落として返す
+                result = true;
+                return result;
+
+            }
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * ヘッダ行から正規化ラベルと列番号の対応を作る。
+     *
+     * @since 0.1.0
+     *
+     * @param headerRow
+     *                  ヘッダ行
+     *
+     * @return 正規化ラベル → 列番号
+     */
+    private Map<String, Integer> buildHeaderColumnMap(final Row headerRow) {
+
+        final Map<String, Integer> result = new LinkedHashMap<>();
+
+        if (headerRow == null) {
+
+            // 行が無い場合
+
+            // 空
+            return result;
+
+        }
+
+        final DataFormatter dataFormatter = new DataFormatter();
+        final short         lastCell      = headerRow.getLastCellNum();
+
+        for (int colIndex = 0; colIndex < lastCell; colIndex++) {
+
+            final Cell cell = headerRow.getCell(colIndex);
+
+            if (cell == null) {
+
+                // セルが無い場合
+
+                // 飛ばす
+                continue;
+
+            }
+
+            /* 数式ヘッダか */
+            if (cell.getCellType() == CellType.FORMULA) {
+
+                // 数式の場合
+
+                // 連番列と取り違えない
+                continue;
+
+            }
+
+            final String  label      = dataFormatter.formatCellValue(cell).trim();
+            final boolean blank      = KmgString.isBlank(label);
+
+            if (blank) {
+
+                // 空の場合
+
+                // 飛ばす
+                continue;
+
+            }
+
+            final String normalized = this.normalizeHeaderLabel(label);
+
+            /* 未登録か */
+            if (!result.containsKey(normalized)) {
+
+                // 未登録の場合
+
+                // 先頭勝ちで登録する
+                result.put(normalized, Integer.valueOf(colIndex));
+
+            }
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * 旧ヘッダ名を基準ラベルへ寄せる。
+     *
+     * @since 0.1.0
+     *
+     * @param label
+     *              元ラベル
+     *
+     * @return 正規化後
+     */
+    private String normalizeHeaderLabel(final String label) {
+
+        final String result;
+
+        /* 開始の旧名か */
+        if (KmgString.equals(label, DiaryExcelDaoImpl.LABEL_START_OLD_HAJIME)
+            || KmgString.equals(label, DiaryExcelDaoImpl.LABEL_START_OLD_HAJIME_ALT)) {
+
+            // 旧名の場合
+
+            // 開始へ寄せる
+            result = DiaryExcelDaoImpl.LABEL_START;
+
+        } else /* 終了の旧名か */
+        if (KmgString.equals(label, DiaryExcelDaoImpl.LABEL_END_OLD)) {
+
+            // 旧名の場合
+
+            // 終了へ寄せる
+            result = DiaryExcelDaoImpl.LABEL_END;
+
+        } else {
+
+            // それ以外の場合
+
+            // そのまま
+            result = label;
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * 日記データ行か判定する。
+     *
+     * @since 0.1.0
+     *
+     * @param row
+     *                行。無いときは false
+     * @param columns
+     *                ヘッダ列マップ
+     *
+     * @return 番号・開始・終了・内容のいずれかが非空なら true
+     */
+    private boolean isDiaryDataRow(final Row row, final Map<String, Integer> columns) {
+
+        final boolean result;
+
+        if (row == null) {
+
+            // 行が無い場合
+
+            // データではない
+            result = false;
+            return result;
+
+        }
+
+        result = this.isLabelCellNonBlank(row, columns, DiaryExcelDaoImpl.LABEL_NUMBER)
+            || this.isLabelCellNonBlank(row, columns, DiaryExcelDaoImpl.LABEL_START)
+            || this.isLabelCellNonBlank(row, columns, DiaryExcelDaoImpl.LABEL_END)
+            || this.isLabelCellNonBlank(row, columns, DiaryExcelDaoImpl.LABEL_CONTENT);
+        return result;
+
+    }
+
+    /**
+     * 指定ラベル列のセルが空白相当でないか。
+     *
+     * @since 0.1.0
+     *
+     * @param row
+     *                   行
+     * @param columns
+     *                   ヘッダ列マップ
+     * @param normalized
+     *                   正規化ラベル
+     *
+     * @return 非空なら true
+     */
+    private boolean isLabelCellNonBlank(final Row row, final Map<String, Integer> columns, final String normalized) {
+
+        final boolean result;
+        final Integer col = columns.get(normalized);
+
+        if (col == null) {
+
+            // 列が無い場合
+
+            // 空
+            result = false;
+
+        } else {
+
+            // 列がある場合
+
+            // セルを見る
+            result = !this.isBlankLike(row.getCell(col.intValue()));
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * 連番セルが数式か。
+     *
+     * @since 0.1.0
+     *
+     * @param row
+     *                    行
+     * @param sequenceCol
+     *                    連番列
+     *
+     * @return 数式なら true
+     */
+    private boolean isSequenceFormulaCell(final Row row, final int sequenceCol) {
+
+        final boolean result;
+        final Cell    cell = row.getCell(sequenceCol);
+
+        if (cell == null) {
+
+            // セルが無い場合
+
+            // 数式ではない
+            result = false;
+
+        } else {
+
+            // セルがある場合
+
+            // 型を見る
+            result = cell.getCellType() == CellType.FORMULA;
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * 空白相当か。揃え側の空白判定に合わせる。
+     *
+     * @since 0.1.0
+     *
+     * @param cell
+     *             セル
+     *
+     * @return 空白相当なら true
+     */
+    private boolean isBlankLike(final Cell cell) {
+
+        final boolean result;
+
+        if (cell == null) {
+
+            // 無い場合
+
+            // 空白
+            result = true;
+            return result;
+
+        }
+
+        final CellType type = cell.getCellType();
+
+        if (type == null) {
+
+            // 型が無い場合
+
+            // 空白
+            result = true;
+            return result;
+
+        }
+
+        result = switch (type) {
+
+            case BLANK   -> true;
+            case STRING  -> KmgString.isBlank(cell.getStringCellValue());
+            case FORMULA -> KmgString.isBlank(cell.getCellFormula());
+            default      -> false;
+
+        };
         return result;
 
     }

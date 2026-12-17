@@ -95,6 +95,7 @@ public class DiaryTypeControllerTest {
         Assertions.assertTrue(actualContent.contains("\"id\":\"T1\""), "タイプ ID がありません");
         Assertions.assertTrue(actualContent.contains("\"typeId\":\"T1\""), "基準タイプ ID がありません");
         Assertions.assertTrue(actualContent.contains("\"path\":\"2006年/a.xlsx\""), "基準パスがありません");
+        Assertions.assertTrue(actualContent.contains("\"sequenceFormulaMissingCount\":0"), "連番数式欠落件数がありません");
 
     }
 

@@ -74,7 +74,21 @@ public class DiaryTypeItemDto {
     private final List<String> sampleFiles;
 
     /**
-     * コンストラクタ
+     * 連番数式が欠けているファイル数
+     *
+     * @since 0.1.0
+     */
+    private final int sequenceFormulaMissingCount;
+
+    /**
+     * 連番数式が欠けているファイル
+     *
+     * @since 0.1.0
+     */
+    private final List<String> sequenceFormulaMissingFiles;
+
+    /**
+     * コンストラクタ。連番数式の欠落は無しとする。
      *
      * @since 0.1.0
      *
@@ -99,6 +113,41 @@ public class DiaryTypeItemDto {
         final int fileCount, final Integer yearFrom, final Integer yearTo, final Map<String, Integer> extensions,
         final List<String> sampleFiles) {
 
+        this(id, daySheetNaming, headers, fileCount, yearFrom, yearTo, extensions, sampleFiles, 0, List.of());
+
+    }
+
+    /**
+     * コンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param id
+     *                                          タイプ ID
+     * @param daySheetNaming
+     *                                          日シート名パターンのキー
+     * @param headers
+     *                                          ヘッダ列
+     * @param fileCount
+     *                                          ファイル数
+     * @param yearFrom
+     *                                          年の最小
+     * @param yearTo
+     *                                          年の最大
+     * @param extensions
+     *                                          拡張子別件数
+     * @param sampleFiles
+     *                                          サンプルファイル
+     * @param sequenceFormulaMissingCount
+     *                                          連番数式が欠けているファイル数
+     * @param sequenceFormulaMissingFiles
+     *                                          連番数式が欠けているファイル
+     */
+    public DiaryTypeItemDto(final String id, final String daySheetNaming, final List<String> headers,
+        final int fileCount, final Integer yearFrom, final Integer yearTo, final Map<String, Integer> extensions,
+        final List<String> sampleFiles, final int sequenceFormulaMissingCount,
+        final List<String> sequenceFormulaMissingFiles) {
+
         this.id = id;
         this.daySheetNaming = daySheetNaming;
         this.headers = new ArrayList<>(headers);
@@ -107,6 +156,8 @@ public class DiaryTypeItemDto {
         this.yearTo = yearTo;
         this.extensions = new LinkedHashMap<>(extensions);
         this.sampleFiles = new ArrayList<>(sampleFiles);
+        this.sequenceFormulaMissingCount = sequenceFormulaMissingCount;
+        this.sequenceFormulaMissingFiles = new ArrayList<>(sequenceFormulaMissingFiles);
 
     }
 
@@ -190,6 +241,34 @@ public class DiaryTypeItemDto {
     public List<String> getSampleFiles() {
 
         final List<String> result = Collections.unmodifiableList(this.sampleFiles);
+        return result;
+
+    }
+
+    /**
+     * 連番数式が欠けているファイル数を返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 欠落ファイル数
+     */
+    public int getSequenceFormulaMissingCount() {
+
+        final int result = this.sequenceFormulaMissingCount;
+        return result;
+
+    }
+
+    /**
+     * 連番数式が欠けているファイルを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 欠落ファイル
+     */
+    public List<String> getSequenceFormulaMissingFiles() {
+
+        final List<String> result = Collections.unmodifiableList(this.sequenceFormulaMissingFiles);
         return result;
 
     }

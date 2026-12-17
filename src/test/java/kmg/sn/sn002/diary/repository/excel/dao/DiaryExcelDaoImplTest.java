@@ -1,16 +1,19 @@
 package kmg.sn.sn002.diary.repository.excel.dao;
 
 import java.io.OutputStream;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 
 import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
@@ -76,6 +79,8 @@ public class DiaryExcelDaoImplTest {
         Assertions.assertEquals(List.of("番号", "初め", "終わり", "内容", "1.5"), dto.getRawHeaders());
         Assertions.assertEquals(excel, dto.getAbsolutePath());
         Assertions.assertEquals(List.of("番号", "初め", "終わり", "内容", "1.5"), dto.toModel().getRawHeaders());
+        Assertions.assertFalse(dto.isSequenceFormulaMissing(), "連番列が無いので欠落判定しない");
+        Assertions.assertFalse(dto.toModel().isSequenceFormulaMissing());
 
     }
 
@@ -289,6 +294,7 @@ public class DiaryExcelDaoImplTest {
         /* 検証の実施 */
         Assertions.assertTrue(dto.getRawHeaders().isEmpty(), "ヘッダは空");
         Assertions.assertEquals(List.of("7月"), dto.getSheetNames());
+        Assertions.assertFalse(dto.isSequenceFormulaMissing());
 
     }
 
@@ -330,6 +336,367 @@ public class DiaryExcelDaoImplTest {
         /* 検証の実施 */
         Assertions.assertEquals("xlsm", dto.getExtension());
         Assertions.assertTrue(dto.getRawHeaders().isEmpty(), "空行ならヘッダ無し");
+        Assertions.assertFalse(dto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:連番が COUNTIF なら欠落ではない
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceFormulaPresent(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-ok.xlsx");
+        this.writeSequenceWorkbook(excel, true, "COUNTIF", null);
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertFalse(dto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:連番が文字列なら欠落
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceStringMissing(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-text.xlsx");
+        this.writeSequenceWorkbook(excel, true, "STRING", "動画");
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(dto.isSequenceFormulaMissing());
+        Assertions.assertTrue(dto.toModel().isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:連番が空なら欠落
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceBlankMissing(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-blank.xlsx");
+        this.writeSequenceWorkbook(excel, true, "BLANK", null);
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(dto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:連番が数値なら欠落
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceNumericMissing(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-num.xlsx");
+        this.writeSequenceWorkbook(excel, true, "NUMERIC", null);
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(dto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:カテゴリが無ければ欠落判定しない
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceWithoutCategorySkipped(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-no-cat.xlsx");
+        this.writeSequenceWorkbook(excel, false, "STRING", "動画");
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertFalse(dto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:データ行以外と旧ヘッダ名・数式ヘッダ
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceSkipsNonDataAndFormulaHeader(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-skip.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet  = workbook.createSheet("1");
+            final var header = sheet.createRow(0);
+            header.createCell(0).setCellFormula("SUM(D:D)");
+            header.createCell(1).setCellValue("初め");
+            header.createCell(2).setCellValue("終わり");
+            header.createCell(3).setCellValue("内容");
+            header.createCell(4).setCellValue("カテゴリ");
+            header.createCell(5).setCellValue("連番");
+            header.createCell(6).setCellValue("連番");
+            header.createCell(7).setCellValue("");
+            header.createCell(8, CellType.BLANK);
+
+            // データではない行。連番が値でも欠落にしない
+            final var skip = sheet.createRow(1);
+            skip.createCell(1).setCellValue("");
+            skip.createCell(4).setCellValue(true);
+            skip.createCell(5).setCellValue("動画");
+
+            // 日記データ行。開始が非空で連番は数式
+            final var data = sheet.createRow(3);
+            data.createCell(1).setCellValue("7:00");
+            data.createCell(5).setCellFormula("COUNTIF(E$2:E4,E4)");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertFalse(dto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * read のテスト - 正常系:始め・番号・内容と空数式ヘッダ周辺
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalSequenceAltStartAndContent(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-alt.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet  = workbook.createSheet("1");
+            final var header = sheet.createRow(0);
+            header.createCell(0).setCellValue("始め");
+            header.createCell(1).setCellValue("番号");
+            header.createCell(2).setCellValue("カテゴリ");
+            header.createCell(3).setCellValue("連番");
+
+            final var byNumber = sheet.createRow(1);
+            byNumber.createCell(1).setCellValue(1);
+            byNumber.createCell(3).setCellFormula("COUNTIF(C$2:C2,C2)");
+
+            final var contentHeader = sheet.createRow(2);
+            contentHeader.createCell(0).setCellValue("");
+
+            final var byContent = sheet.createRow(3);
+            byContent.createCell(0); // 開始列は空セル
+            // 内容列が無いので番号行だけ見る。次の行は内容ヘッダが無いため番号も空
+            byContent.createCell(3).setCellValue("x");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertFalse(dto.isSequenceFormulaMissing(), "番号行は数式、内容の無い行はデータ行ではない");
+
+        final Path contentExcel = tempDir.resolve("seq-content.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet  = workbook.createSheet("1");
+            final var header = sheet.createRow(0);
+            header.createCell(0).setCellValue("内容");
+            header.createCell(1).setCellValue("カテゴリ");
+            header.createCell(2).setCellValue("連番");
+            final var data = sheet.createRow(1);
+            data.createCell(0).setCellValue("走った");
+            data.createCell(2).setCellValue("1");
+
+            try (OutputStream out = Files.newOutputStream(contentExcel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelFileDto contentDto = testTarget.readExcelFile(tempDir, contentExcel);
+        Assertions.assertTrue(contentDto.isSequenceFormulaMissing());
+
+        final Path noSeqExcel = tempDir.resolve("seq-no-seq.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet  = workbook.createSheet("1");
+            final var header = sheet.createRow(0);
+            header.createCell(0).setCellValue("番号");
+            header.createCell(1).setCellValue("カテゴリ");
+            header.createCell(2).setCellValue("内容");
+            final var data = sheet.createRow(1);
+            data.createCell(0).setCellValue(1);
+            data.createCell(2).setCellFormula("A2");
+
+            try (OutputStream out = Files.newOutputStream(noSeqExcel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelFileDto noSeqDto = testTarget.readExcelFile(tempDir, noSeqExcel);
+        Assertions.assertFalse(noSeqDto.isSequenceFormulaMissing());
+
+        final Path formulaDataExcel = tempDir.resolve("seq-formula-data.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet  = workbook.createSheet("1");
+            final var header = sheet.createRow(0);
+            header.createCell(0).setCellValue("内容");
+            header.createCell(1).setCellValue("カテゴリ");
+            header.createCell(2).setCellValue("連番");
+            header.createCell(3).setCellValue("終了");
+            final var blankContent = sheet.createRow(1);
+            blankContent.createCell(0).setCellValue("  ");
+            blankContent.createCell(2).setCellValue("残");
+            final var formulaContent = sheet.createRow(2);
+            formulaContent.createCell(0).setCellFormula("\"走った\"");
+            formulaContent.createCell(2).setCellFormula("COUNTIF(B$2:B3,B3)");
+            formulaContent.createCell(3).setCellFormula("B3");
+
+            try (OutputStream out = Files.newOutputStream(formulaDataExcel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelFileDto formulaDataDto = testTarget.readExcelFile(tempDir, formulaDataExcel);
+        Assertions.assertFalse(formulaDataDto.isSequenceFormulaMissing());
+
+    }
+
+    /**
+     * isBlankLike のテスト - 準正常系:型が無いセルは空白
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testIsBlankLike_semiNullType() throws Exception {
+
+        /* 準備 */
+        final Cell              cell       = Mockito.mock(Cell.class);
+        Mockito.when(cell.getCellType()).thenReturn(null);
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+        final Method            method     = DiaryExcelDaoImpl.class.getDeclaredMethod("isBlankLike", Cell.class);
+        method.setAccessible(true);
+
+        /* テスト対象の実行 */
+        final boolean testResult = (Boolean) method.invoke(testTarget, cell);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(testResult);
 
     }
 
@@ -376,6 +743,92 @@ public class DiaryExcelDaoImplTest {
                 row.createCell(headers.length + 1).setCellValue("");
                 row.createCell(headers.length + 3).setCellValue(1.5);
 
+            }
+
+            try (OutputStream out = Files.newOutputStream(path)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+    }
+
+    /**
+     * 連番判定用のブックを書く。
+     *
+     * @since 0.1.0
+     *
+     * @param path
+     *                       出力先
+     * @param withCategory
+     *                       カテゴリ列を書くか
+     * @param sequenceKind
+     *                       連番セルの種類（COUNTIF / STRING / BLANK / NUMERIC）
+     * @param sequenceText
+     *                       STRING のときの値
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    private void writeSequenceWorkbook(final Path path, final boolean withCategory, final String sequenceKind,
+        final String sequenceText) throws Exception {
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var sheet  = workbook.createSheet("1");
+            final var header = sheet.createRow(0);
+            header.createCell(0).setCellValue("番号");
+            header.createCell(1).setCellValue("開始");
+            header.createCell(2).setCellValue("終了");
+            header.createCell(3).setCellValue("内容");
+            int sequenceCol = 4;
+
+            if (withCategory) {
+
+                // カテゴリありの場合
+
+                // 連番は次の列
+                header.createCell(4).setCellValue("カテゴリ");
+                sequenceCol = 5;
+
+            }
+
+            header.createCell(sequenceCol).setCellValue("連番");
+
+            final var data = sheet.createRow(1);
+            data.createCell(0).setCellValue(1);
+            data.createCell(1).setCellValue("7:00");
+            data.createCell(2).setCellValue("8:00");
+            data.createCell(3).setCellValue("走った");
+
+            if ("COUNTIF".equals(sequenceKind)) {
+
+                // 数式の場合
+
+                // COUNTIF を入れる
+                data.createCell(sequenceCol).setCellFormula("COUNTIF(E$2:E2,E2)");
+
+            } else if ("STRING".equals(sequenceKind)) {
+
+                // 文字列の場合
+
+                // 値を入れる
+                data.createCell(sequenceCol).setCellValue(sequenceText);
+
+            } else if ("NUMERIC".equals(sequenceKind)) {
+
+                // 数値の場合
+
+                // 0 を入れる
+                data.createCell(sequenceCol).setCellValue(0);
+
+            } else {
+
+                // 空の場合
+
+                // セルを作らない
             }
 
             try (OutputStream out = Files.newOutputStream(path)) {

@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { postDiaryFormatAlign } from "../../api/postDiaryFormatAlign";
 import { useDiaryTypes } from "../../hooks/useDiaryTypes";
 import { chunkPaths } from "../../lib/chunkPaths";
+import { isDiffType, listDiffFiles } from "../../lib/compareToBaseline";
 import {
   adjacentWorkflowStep,
   WORKFLOW_STEPS,
@@ -50,7 +51,7 @@ export function DiaryFormatWorkflow() {
       return result;
     }
 
-    result = data.types.filter((type) => type.id !== baselineTypeId);
+    result = data.types.filter((type) => isDiffType(type, baselineTypeId));
     return result;
   }, [baselineTypeId, data]);
 
@@ -160,7 +161,7 @@ export function DiaryFormatWorkflow() {
    * 差分ファイルを全選択する。
    */
   const selectAllDiffFiles = () => {
-    const allPaths = diffTypes.flatMap((type) => type.sampleFiles);
+    const allPaths = diffTypes.flatMap((type) => listDiffFiles(type, baselineTypeId));
     setSelectedPaths(allPaths);
   };
 
@@ -389,7 +390,8 @@ export function DiaryFormatWorkflow() {
             </button>
           </div>
           {diffTypes.map((type) => {
-            const typeChecked = type.sampleFiles.every((path) => selectedSet.has(path));
+            const filePaths = listDiffFiles(type, baselineTypeId);
+            const typeChecked = filePaths.every((path) => selectedSet.has(path));
 
             return (
               <div key={type.id} className={styles.typeBlock}>
@@ -397,16 +399,16 @@ export function DiaryFormatWorkflow() {
                   <label>
                     <input
                       type="checkbox"
-                      checked={typeChecked && type.sampleFiles.length > 0}
+                      checked={typeChecked && filePaths.length > 0}
                       onChange={(event) => {
-                        toggleTypeFiles(type.sampleFiles, event.target.checked);
+                        toggleTypeFiles(filePaths, event.target.checked);
                       }}
                     />{" "}
-                    {type.id}（{String(type.fileCount)} ファイル）
+                    {type.id}（{String(filePaths.length)} ファイル）
                   </label>
                 </h2>
                 <ul className={styles.fileList}>
-                  {type.sampleFiles.map((path) => (
+                  {filePaths.map((path) => (
                     <li key={path} className={styles.fileItem}>
                       <label>
                         <input

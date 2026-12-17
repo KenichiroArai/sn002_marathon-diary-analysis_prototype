@@ -211,6 +211,8 @@ public class DiaryTypeSurveyLogicImplTest {
         Assertions.assertEquals(Integer.valueOf(2008), testResult.getTypes().get(0).getYearFrom());
         Assertions.assertEquals(Integer.valueOf(2009), testResult.getTypes().get(0).getYearTo());
         Assertions.assertEquals(7, testResult.getTypes().get(0).getFileCount());
+        Assertions.assertEquals(0, testResult.getTypes().get(0).getSequenceFormulaMissingCount());
+        Assertions.assertTrue(testResult.getTypes().get(0).getSequenceFormulaMissingFiles().isEmpty());
 
         final DiaryTypeBaselineModel baseline = testResult.getBaseline();
         Assertions.assertNotNull(baseline);
@@ -323,6 +325,42 @@ public class DiaryTypeSurveyLogicImplTest {
         Assertions.assertEquals("2010年/b.xlsx", baseline.getPath());
         Assertions.assertEquals(Integer.valueOf(2010), baseline.getYear());
         Assertions.assertEquals("T2", baseline.getTypeId());
+
+    }
+
+    /**
+     * survey のテスト - 正常系:同じヘッダでも連番数式欠落を数える
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSurvey_normalSequenceFormulaMissing() throws Exception {
+
+        /* 準備 */
+        final Path          root  = Path.of("D:/diary");
+        final Path          fileA = root.resolve("2010年/a.xlsx");
+        final Path          fileB = root.resolve("2010年/b.xlsx");
+        final DiaryExcelDao dao   = Mockito.mock(DiaryExcelDao.class);
+        Mockito.when(dao.listExcelFiles(root)).thenReturn(List.of(fileA, fileB));
+        Mockito.when(dao.readExcelFile(root, fileA)).thenReturn(
+            new DiaryExcelFileDto(fileA, "2010年/a.xlsx", "xlsx", List.of("1"), List.of("番号", "連番"), true));
+        Mockito.when(dao.readExcelFile(root, fileB)).thenReturn(
+            new DiaryExcelFileDto(fileB, "2010年/b.xlsx", "xlsx", List.of("1"), List.of("番号", "連番"), false));
+
+        final DiaryTypeSurveyLogicImpl testTarget = new DiaryTypeSurveyLogicImpl(dao, new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryTypeSurveyModel testResult = testTarget.survey(root, 1);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(1, testResult.getTypeCount());
+        Assertions.assertEquals(2, testResult.getTypes().get(0).getFileCount());
+        Assertions.assertEquals(1, testResult.getTypes().get(0).getSequenceFormulaMissingCount());
+        Assertions.assertEquals(List.of("2010年/a.xlsx"), testResult.getTypes().get(0).getSequenceFormulaMissingFiles());
+        Assertions.assertEquals("T1", testResult.getBaseline().getTypeId());
 
     }
 

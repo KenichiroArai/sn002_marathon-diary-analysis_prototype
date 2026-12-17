@@ -69,6 +69,20 @@ public class DiaryTypeAccumulator {
     private final List<String> sampleFiles;
 
     /**
+     * 連番数式が欠けているファイル数
+     *
+     * @since 0.1.0
+     */
+    private int sequenceFormulaMissingCount;
+
+    /**
+     * 連番数式が欠けているファイル（相対パス）
+     *
+     * @since 0.1.0
+     */
+    private final List<String> sequenceFormulaMissingFiles;
+
+    /**
      * コンストラクタ
      *
      * @since 0.1.0
@@ -87,6 +101,8 @@ public class DiaryTypeAccumulator {
         this.yearTo = null;
         this.extensions = new LinkedHashMap<>();
         this.sampleFiles = new ArrayList<>();
+        this.sequenceFormulaMissingCount = 0;
+        this.sequenceFormulaMissingFiles = new ArrayList<>();
 
     }
 
@@ -96,13 +112,16 @@ public class DiaryTypeAccumulator {
      * @since 0.1.0
      *
      * @param relativePath
-     *                     相対パス
+     *                                  相対パス
      * @param extension
-     *                     拡張子
+     *                                  拡張子
      * @param year
-     *                     年
+     *                                  年
+     * @param sequenceFormulaMissing
+     *                                  連番数式が欠けているか
      */
-    public void add(final String relativePath, final String extension, final Integer year) {
+    public void add(final String relativePath, final String extension, final Integer year,
+        final boolean sequenceFormulaMissing) {
 
         this.fileCount++;
 
@@ -126,6 +145,17 @@ public class DiaryTypeAccumulator {
 
         // 所属ファイル一覧に加える
         this.sampleFiles.add(relativePath);
+
+        /* 連番数式が欠けているか */
+        if (sequenceFormulaMissing) {
+
+            // 欠けている場合
+
+            // 欠落ファイルとして数える
+            this.sequenceFormulaMissingCount++;
+            this.sequenceFormulaMissingFiles.add(relativePath);
+
+        }
 
         if (year != null) {
 
@@ -167,7 +197,8 @@ public class DiaryTypeAccumulator {
     public DiaryTypeGroupModel toGroup(final String id) {
 
         final DiaryTypeGroupModel result = new DiaryTypeGroupModel(id, this.naming, this.headers, this.fileCount,
-            this.yearFrom, this.yearTo, this.extensions, this.sampleFiles);
+            this.yearFrom, this.yearTo, this.extensions, this.sampleFiles, this.sequenceFormulaMissingCount,
+            this.sequenceFormulaMissingFiles);
         return result;
 
     }

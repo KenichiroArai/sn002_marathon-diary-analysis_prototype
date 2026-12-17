@@ -52,7 +52,14 @@ public class DiaryExcelFileModel {
     private final List<String> rawHeaders;
 
     /**
-     * コンストラクタ
+     * 連番数式が欠けているか
+     *
+     * @since 0.1.0
+     */
+    private final boolean sequenceFormulaMissing;
+
+    /**
+     * コンストラクタ。連番数式の欠落は無しとする。
      *
      * @since 0.1.0
      *
@@ -70,11 +77,37 @@ public class DiaryExcelFileModel {
     public DiaryExcelFileModel(final Path absolutePath, final String relativePath, final String extension,
         final List<String> sheetNames, final List<String> rawHeaders) {
 
+        this(absolutePath, relativePath, extension, sheetNames, rawHeaders, false);
+
+    }
+
+    /**
+     * コンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param absolutePath
+     *                                  絶対パス
+     * @param relativePath
+     *                                  相対パス
+     * @param extension
+     *                                  拡張子
+     * @param sheetNames
+     *                                  全シート名
+     * @param rawHeaders
+     *                                  先頭日シートのヘッダ（生）
+     * @param sequenceFormulaMissing
+     *                                  日記データ行の連番が数式でないとき true
+     */
+    public DiaryExcelFileModel(final Path absolutePath, final String relativePath, final String extension,
+        final List<String> sheetNames, final List<String> rawHeaders, final boolean sequenceFormulaMissing) {
+
         this.absolutePath = absolutePath;
         this.relativePath = relativePath;
         this.extension = extension;
         this.sheetNames = new ArrayList<>(sheetNames);
         this.rawHeaders = new ArrayList<>(rawHeaders);
+        this.sequenceFormulaMissing = sequenceFormulaMissing;
 
     }
 
@@ -144,6 +177,20 @@ public class DiaryExcelFileModel {
     public List<String> getSheetNames() {
 
         final List<String> result = Collections.unmodifiableList(this.sheetNames);
+        return result;
+
+    }
+
+    /**
+     * 連番数式が欠けているかを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 欠けているなら true
+     */
+    public boolean isSequenceFormulaMissing() {
+
+        final boolean result = this.sequenceFormulaMissing;
         return result;
 
     }
