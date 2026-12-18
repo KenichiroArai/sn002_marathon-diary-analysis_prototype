@@ -1,0 +1,51 @@
+.wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  cursor: help;
+  outline: none;
+  z-index: 2;
+}
+
+.wrap:hover,
+.wrap:focus,
+.wrap:focus-within {
+  z-index: 40;
+}
+
+.wrap:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+.path {
+  border-bottom: 1px dotted #666;
+  word-break: break-all;
+}
+
+.popup {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: auto;
+  bottom: calc(100% + 0.35rem);
+  z-index: 40;
+  min-width: 12rem;
+  max-width: 22rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 0.35rem;
+  background: #fff;
+  box-shadow: 0 0.25rem 0.7rem rgb(0 0 0 / 12%);
+  color: #222;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.wrap:hover .popup,
+.wrap:focus .popup,
+.wrap:focus-within .popup {
+  display: block;
+}

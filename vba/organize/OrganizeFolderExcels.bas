@@ -6,14 +6,14 @@ Public Sub OrganizeFolderExcels()
     Dim processed As Long
     Dim skipped As Long
 
-    rootPath = InputBox("å‡¦ç†ã™ã‚‹ãƒ•ã‚©ãƒ«ãƒ€ã®ãƒ‘ã‚¹ã‚’å…¥åŠ›ã—ã¦ãã ã•ã„", _
-                        "Excelæ•´ç†", _
-                        "D:\SVN\æ—¥å¸¸ä½œæ¥­\trunk\è¨˜éŒ²\ãƒãƒ©ã‚½ãƒ³æ—¥è¨˜")
+    rootPath = InputBox("ˆ—‚·‚éƒtƒHƒ‹ƒ_‚ÌƒpƒX‚ğ“ü—Í‚µ‚Ä‚­‚¾‚³‚¢", _
+                        "Excel®—", _
+                        "D:\SVN\“úíì‹Æ\trunk\‹L˜^\ƒ}ƒ‰ƒ\ƒ““ú‹L")
     If Len(Trim$(rootPath)) = 0 Then Exit Sub
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     If Not fso.FolderExists(rootPath) Then
-        MsgBox "ãƒ•ã‚©ãƒ«ãƒ€ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“: " & rootPath, vbExclamation
+        MsgBox "ƒtƒHƒ‹ƒ_‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñ: " & rootPath, vbExclamation
         Exit Sub
     End If
 
@@ -29,15 +29,15 @@ Public Sub OrganizeFolderExcels()
     GoTo CleanExit
 
 CleanFail:
-    MsgBox "ã‚¨ãƒ©ãƒ¼: " & Err.Description, vbCritical
+    MsgBox "ƒGƒ‰[: " & Err.Description, vbCritical
 
 CleanExit:
     Application.EnableEvents = True
     Application.DisplayAlerts = True
     Application.ScreenUpdating = True
-    MsgBox "å®Œäº†" & vbCrLf & _
-           "å‡¦ç†: " & processed & " ä»¶" & vbCrLf & _
-           "ã‚¹ã‚­ãƒƒãƒ—: " & skipped & " ä»¶", vbInformation
+    MsgBox "Š®—¹" & vbCrLf & _
+           "ˆ—: " & processed & " Œ" & vbCrLf & _
+           "ƒXƒLƒbƒv: " & skipped & " Œ", vbInformation
 End Sub
 
 Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
@@ -48,11 +48,11 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
     Dim wb As Workbook
     Dim ws As Worksheet
 
-    ' â˜… ã“ã®ãƒ•ã‚©ãƒ«ãƒ€ç›´ä¸‹ã®ãƒ•ã‚¡ã‚¤ãƒ«ã‚’å‡¦ç†
+    ' š ‚±‚ÌƒtƒHƒ‹ƒ_’¼‰º‚Ìƒtƒ@ƒCƒ‹‚ğˆ—
     For Each fileItem In folder.Files
         ext = LCase$(fso.GetExtensionName(fileItem.Name))
         If ext = "xlsx" Or ext = "xlsm" Or ext = "xls" Then
-            If LCase$(fileItem.Name) = "ç®¡ç†.xlsx" Then
+            If LCase$(fileItem.Name) = "ŠÇ—.xlsx" Then
                 skipped = skipped + 1
             Else
                 Set wb = Workbooks.Open(fileName:=fileItem.Path, UpdateLinks:=0, ReadOnly:=False)
@@ -70,13 +70,13 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
         End If
     Next fileItem
 
-    ' ã‚µãƒ–ãƒ•ã‚©ãƒ«ãƒ€ã‚‚å†å¸°å‡¦ç†
+    ' ƒTƒuƒtƒHƒ‹ƒ_‚àÄ‹Aˆ—
     For Each subFolder In folder.subFolders
         Call ProcessFolder(fso, subFolder, processed, skipped)
     Next subFolder
 End Sub
 
-' æ—¥ã‚·ãƒ¼ãƒˆã‹ï¼ˆ1æœˆï½12æœˆãªã©ã®æœˆã‚·ãƒ¼ãƒˆã¯å¯¾è±¡å¤–ï¼‰
+' “úƒV[ƒg‚©i1Œ`12Œ‚È‚Ç‚ÌŒƒV[ƒg‚Í‘ÎÛŠOj
 Private Function IsDaySheet(ByVal ws As Worksheet) As Boolean
     Dim lastCol As Long
     Dim colIndex As Long
@@ -87,9 +87,9 @@ Private Function IsDaySheet(ByVal ws As Worksheet) As Boolean
     If ws.UsedRange.Cells.CountLarge = 0 Then Exit Function
 
     sheetName = Trim$(ws.Name)
-    ' å…ˆé ­ä»˜è¿‘ã® 1æœˆï½12æœˆï¼ˆãŠã‚ˆã³ Næœˆï¼‰ã¯å¯¾è±¡å¤–
+    ' æ“ª•t‹ß‚Ì 1Œ`12Œi‚¨‚æ‚Ñ NŒj‚Í‘ÎÛŠO
     If IsMonthSheetName(sheetName) Then Exit Function
-    ' æ—¥ã‚·ãƒ¼ãƒˆåï¼ˆæ•°å­— / Næ—¥ / ç¬¬Næ—¥ï¼‰ä»¥å¤–ã¯å¯¾è±¡å¤–
+    ' “úƒV[ƒg–¼i”š / N“ú / ‘æN“újˆÈŠO‚Í‘ÎÛŠO
     If Not IsDaySheetName(sheetName) Then Exit Function
 
     lastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
@@ -97,14 +97,14 @@ Private Function IsDaySheet(ByVal ws As Worksheet) As Boolean
 
     For colIndex = 1 To lastCol
         label = NormalizeHeaderLabel(SafeCellText(ws.Cells(1, colIndex)))
-        If label = "ç•ªå·" Then
+        If label = "”Ô†" Then
             IsDaySheet = True
             Exit Function
         End If
     Next colIndex
 End Function
 
-' æœˆã‚·ãƒ¼ãƒˆåã‹ï¼ˆä¾‹: 1æœˆ, 12æœˆï¼‰
+' ŒƒV[ƒg–¼‚©i—á: 1Œ, 12Œj
 Private Function IsMonthSheetName(ByVal sheetName As String) As Boolean
     Dim normalized As String
     Dim body As String
@@ -112,7 +112,7 @@ Private Function IsMonthSheetName(ByVal sheetName As String) As Boolean
     normalized = NormalizeSheetNameDigits(sheetName)
     IsMonthSheetName = False
     If Len(normalized) < 2 Then Exit Function
-    If Right$(normalized, 1) <> "æœˆ" Then Exit Function
+    If Right$(normalized, 1) <> "Œ" Then Exit Function
 
     body = Left$(normalized, Len(normalized) - 1)
     If Len(body) < 1 Or Len(body) > 2 Then Exit Function
@@ -121,7 +121,7 @@ Private Function IsMonthSheetName(ByVal sheetName As String) As Boolean
     IsMonthSheetName = (CLng(body) >= 1 And CLng(body) <= 12)
 End Function
 
-' æ—¥ã‚·ãƒ¼ãƒˆåã‹ï¼ˆæ•°å­—ã®ã¿ / Næ—¥ / ç¬¬Næ—¥ï¼‰
+' “úƒV[ƒg–¼‚©i”š‚Ì‚İ / N“ú / ‘æN“új
 Private Function IsDaySheetName(ByVal sheetName As String) As Boolean
     Dim normalized As String
     Dim body As String
@@ -130,16 +130,16 @@ Private Function IsDaySheetName(ByVal sheetName As String) As Boolean
     IsDaySheetName = False
     If Len(normalized) = 0 Then Exit Function
 
-    ' æ•°å­—ã®ã¿ï¼ˆä¾‹: 1, 31ï¼‰
+    ' ”š‚Ì‚İi—á: 1, 31j
     If IsDigitsOnly(normalized) Then
         IsDaySheetName = True
         Exit Function
     End If
 
-    ' Næ—¥ï¼ˆä¾‹: 1æ—¥, 31æ—¥ï¼‰
-    If Right$(normalized, 1) = "æ—¥" Then
+    ' N“úi—á: 1“ú, 31“új
+    If Right$(normalized, 1) = "“ú" Then
         body = Left$(normalized, Len(normalized) - 1)
-        If Left$(body, 1) = "ç¬¬" Then
+        If Left$(body, 1) = "‘æ" Then
             body = Mid$(body, 2)
         End If
         If Len(body) > 0 And IsDigitsOnly(body) Then
@@ -163,7 +163,7 @@ Private Function IsDigitsOnly(ByVal text As String) As Boolean
     IsDigitsOnly = True
 End Function
 
-' å…¨è§’æ•°å­—ã‚’åŠè§’ã¸
+' ‘SŠp”š‚ğ”¼Šp‚Ö
 Private Function NormalizeSheetNameDigits(ByVal sheetName As String) As String
     Dim result As String
     Dim i As Long
@@ -176,7 +176,7 @@ Private Function NormalizeSheetNameDigits(ByVal sheetName As String) As String
     For i = 1 To Len(result)
         ch = Mid$(result, i, 1)
         code = AscW(ch)
-        ' ï¼-ï¼™ (FF10-FF19) â†’ 0-9
+        ' ‚O-‚X (FF10-FF19) ¨ 0-9
         If code >= &HFF10 And code <= &HFF19 Then
             built = built & Chr$(code - &HFF10 + Asc("0"))
         Else
@@ -200,7 +200,7 @@ Private Function SafeCellText(ByVal cell As Range) As String
     End If
 End Function
 
-' è¶³ã‚Šãªã„æ—¥ã‚·ãƒ¼ãƒˆã‚’æ—¢å­˜ã‚·ãƒ¼ãƒˆã®ã‚³ãƒ”ãƒ¼ã§è¿½åŠ ã—ã€1ï½æ—¥æ•°ã®é †ã«ä¸¦ã¹ã‚‹
+' ‘«‚è‚È‚¢“úƒV[ƒg‚ğŠù‘¶ƒV[ƒg‚ÌƒRƒs[‚Å’Ç‰Á‚µA1`“ú”‚Ì‡‚É•À‚×‚é
 Private Sub EnsureDaySheets(ByVal wb As Workbook)
     Dim templateWs As Worksheet
     Dim dayCount As Long
@@ -229,7 +229,7 @@ ContinueCreate:
     Call ReorderDaySheets(wb, dayCount)
 End Sub
 
-' æ—¢å­˜ã®æ—¥ã‚·ãƒ¼ãƒˆã‚’1ã¤è¿”ã™ï¼ˆä½ç½®ã¯å•ã‚ãªã„ï¼‰
+' Šù‘¶‚Ì“úƒV[ƒg‚ğ1‚Â•Ô‚·iˆÊ’u‚Í–â‚í‚È‚¢j
 Private Function FindAnyDaySheet(ByVal wb As Workbook) As Worksheet
     Dim ws As Worksheet
     Dim dayNumber As Long
@@ -248,7 +248,7 @@ ContinueFind:
     Next ws
 End Function
 
-' ã‚·ãƒ¼ãƒˆåã‹ã‚‰æ—¥ç•ªå·ã‚’å–ã‚‹ï¼ˆ1ï½31ã€‚å¤±æ•—æ™‚ 0ï¼‰
+' ƒV[ƒg–¼‚©‚ç“ú”Ô†‚ğæ‚éi1`31B¸”s 0j
 Private Function ParseDayNumberFromSheetName(ByVal sheetName As String) As Long
     Dim normalized As String
     Dim body As String
@@ -260,9 +260,9 @@ Private Function ParseDayNumberFromSheetName(ByVal sheetName As String) As Long
 
     If IsDigitsOnly(normalized) Then
         dayNumber = CLng(normalized)
-    ElseIf Right$(normalized, 1) = "æ—¥" Then
+    ElseIf Right$(normalized, 1) = "“ú" Then
         body = Left$(normalized, Len(normalized) - 1)
-        If Left$(body, 1) = "ç¬¬" Then
+        If Left$(body, 1) = "‘æ" Then
             body = Mid$(body, 2)
         End If
         If Len(body) = 0 Or Not IsDigitsOnly(body) Then Exit Function
@@ -276,7 +276,7 @@ Private Function ParseDayNumberFromSheetName(ByVal sheetName As String) As Long
     End If
 End Function
 
-' æ—¥ã‚·ãƒ¼ãƒˆåã®æ§˜å¼ï¼ˆ1=æ•°å­— / 2=Næ—¥ / 3=ç¬¬Næ—¥ï¼‰
+' “úƒV[ƒg–¼‚Ì—l®i1=”š / 2=N“ú / 3=‘æN“új
 Private Function DetectDaySheetNameStyle(ByVal sheetName As String) As Long
     Dim normalized As String
     Dim body As String
@@ -290,9 +290,9 @@ Private Function DetectDaySheetNameStyle(ByVal sheetName As String) As Long
         Exit Function
     End If
 
-    If Right$(normalized, 1) = "æ—¥" Then
+    If Right$(normalized, 1) = "“ú" Then
         body = Left$(normalized, Len(normalized) - 1)
-        If Left$(body, 1) = "ç¬¬" Then
+        If Left$(body, 1) = "‘æ" Then
             DetectDaySheetNameStyle = 3
         Else
             DetectDaySheetNameStyle = 2
@@ -303,15 +303,15 @@ End Function
 Private Function FormatDaySheetName(ByVal dayNumber As Long, ByVal nameStyle As Long) As String
     Select Case nameStyle
         Case 2
-            FormatDaySheetName = CStr(dayNumber) & "æ—¥"
+            FormatDaySheetName = CStr(dayNumber) & "“ú"
         Case 3
-            FormatDaySheetName = "ç¬¬" & CStr(dayNumber) & "æ—¥"
+            FormatDaySheetName = "‘æ" & CStr(dayNumber) & "“ú"
         Case Else
             FormatDaySheetName = CStr(dayNumber)
     End Select
 End Function
 
-' è¿½åŠ ã—ãŸæ—¥ã‚·ãƒ¼ãƒˆã®2è¡Œç›®ä»¥é™ã‚’æ¶ˆã™ï¼ˆ1è¡Œç›®ãƒ˜ãƒƒãƒ€ã¯æ®‹ã™ï¼‰
+' ’Ç‰Á‚µ‚½“úƒV[ƒg‚Ì2s–ÚˆÈ~‚ğÁ‚·i1s–Úƒwƒbƒ_‚Íc‚·j
 Private Sub ClearDaySheetDataRows(ByVal ws As Worksheet)
     Dim lastRow As Long
 
@@ -328,7 +328,7 @@ Private Sub ClearDaySheetDataRows(ByVal ws As Worksheet)
     ws.Range(ws.Rows(2), ws.Rows(lastRow)).Clear
 End Sub
 
-' æœˆã‚·ãƒ¼ãƒˆã‚’å…ˆé ­ã€ç¶šã‘ã¦æ—¥ã‚·ãƒ¼ãƒˆã‚’ 1, 2, ... ã®é †ã«ä¸¦ã¹ã‚‹
+' ŒƒV[ƒg‚ğæ“ªA‘±‚¯‚Ä“úƒV[ƒg‚ğ 1, 2, ... ‚Ì‡‚É•À‚×‚é
 Private Sub ReorderDaySheets(ByVal wb As Workbook, ByVal dayCount As Long)
     Dim monthNumber As Long
     Dim dayNumber As Long
@@ -337,7 +337,7 @@ Private Sub ReorderDaySheets(ByVal wb As Workbook, ByVal dayCount As Long)
     Dim anchorName As String
     Dim ws As Worksheet
 
-    ' æœˆã‚·ãƒ¼ãƒˆã‚’å…ˆé ­ã¸ï¼ˆ1æœˆï½12æœˆã®é †ï¼‰
+    ' ŒƒV[ƒg‚ğæ“ª‚Öi1Œ`12Œ‚Ì‡j
     prevName = ""
     For monthNumber = 1 To 12
         sheetName = ResolveMonthSheetName(wb, monthNumber)
@@ -357,7 +357,7 @@ ContinueMonth:
 
     anchorName = prevName
 
-    ' æ—¥ã‚·ãƒ¼ãƒˆã¯æœˆã‚·ãƒ¼ãƒˆã®ç›´å¾Œã‹ã‚‰ 1, 2, ... ã®é †
+    ' “úƒV[ƒg‚ÍŒƒV[ƒg‚Ì’¼Œã‚©‚ç 1, 2, ... ‚Ì‡
     For dayNumber = 1 To dayCount
         sheetName = ResolveDaySheetName(wb, dayNumber)
         If Len(sheetName) = 0 Then GoTo ContinueReorder
@@ -382,7 +382,7 @@ ContinueReorder:
     Next dayNumber
 End Sub
 
-' æœˆç•ªå·ã«å¯¾å¿œã™ã‚‹æœˆã‚·ãƒ¼ãƒˆåã‚’è§£æ±ºã™ã‚‹
+' Œ”Ô†‚É‘Î‰‚·‚éŒƒV[ƒg–¼‚ğ‰ğŒˆ‚·‚é
 Private Function ResolveMonthSheetName(ByVal wb As Workbook, ByVal monthNumber As Long) As String
     Dim ws As Worksheet
 
@@ -397,7 +397,7 @@ Private Function ResolveMonthSheetName(ByVal wb As Workbook, ByVal monthNumber A
     Next ws
 End Function
 
-' ãƒ–ãƒƒã‚¯ã®å¹´ãƒ»æœˆã‹ã‚‰å®Ÿæ—¥æ•°ã‚’æ±‚ã‚ã‚‹ï¼ˆã†ã‚‹ã†å¹´å¯¾å¿œï¼‰
+' ƒuƒbƒN‚Ì”NEŒ‚©‚çÀ“ú”‚ğ‹‚ß‚éi‚¤‚é‚¤”N‘Î‰j
 Private Function ResolveDayCountForWorkbook(ByVal wb As Workbook) As Long
     Dim yearNumber As Long
     Dim months(1 To 12) As Boolean
@@ -443,7 +443,7 @@ Private Function ResolveDayCountForWorkbook(ByVal wb As Workbook) As Long
     ResolveDayCountForWorkbook = maxDays
 End Function
 
-' ãƒ–ãƒƒã‚¯ã®å¹´ã‚’è§£æ±ºã™ã‚‹
+' ƒuƒbƒN‚Ì”N‚ğ‰ğŒˆ‚·‚é
 Private Function ResolveYearForWorkbook(ByVal wb As Workbook) As Long
     Dim ws As Worksheet
     Dim yearNumber As Long
@@ -467,7 +467,7 @@ Private Function ResolveYearForWorkbook(ByVal wb As Workbook) As Long
     ResolveYearForWorkbook = Year(Date)
 End Function
 
-' ãƒ‘ã‚¹ã® YYYYå¹´ ã‹ã‚‰å¹´ã‚’å–ã‚‹ï¼ˆç„¡ã‘ã‚Œã° 0ï¼‰
+' ƒpƒX‚Ì YYYY”N ‚©‚ç”N‚ğæ‚éi–³‚¯‚ê‚Î 0j
 Private Function ParseYearFromPath(ByVal pathText As String) As Long
     Dim normalized As String
     Dim i As Long
@@ -477,14 +477,14 @@ Private Function ParseYearFromPath(ByVal pathText As String) As Long
     normalized = NormalizeSheetNameDigits(pathText)
     For i = 1 To Len(normalized) - 4
         chunk = Mid$(normalized, i, 5)
-        If IsDigitsOnly(Left$(chunk, 4)) And Mid$(chunk, 5, 1) = "å¹´" Then
+        If IsDigitsOnly(Left$(chunk, 4)) And Mid$(chunk, 5, 1) = "”N" Then
             ParseYearFromPath = CLng(Left$(chunk, 4))
             Exit Function
         End If
     Next i
 End Function
 
-' ãƒ‘ã‚¹ã® Næœˆ ã‹ã‚‰æœˆã‚’å–ã‚‹ï¼ˆç„¡ã‘ã‚Œã° 0ï¼‰
+' ƒpƒX‚Ì NŒ ‚©‚çŒ‚ğæ‚éi–³‚¯‚ê‚Î 0j
 Private Function ParseMonthNumberFromPath(ByVal pathText As String) As Long
     Dim normalized As String
     Dim i As Long
@@ -494,7 +494,7 @@ Private Function ParseMonthNumberFromPath(ByVal pathText As String) As Long
     ParseMonthNumberFromPath = 0
     normalized = NormalizeSheetNameDigits(pathText)
     For i = 1 To Len(normalized)
-        If Mid$(normalized, i, 1) <> "æœˆ" Then GoTo ContinueMonthPath
+        If Mid$(normalized, i, 1) <> "Œ" Then GoTo ContinueMonthPath
 
         body = ""
         If i >= 3 Then
@@ -518,8 +518,8 @@ ContinueMonthPath:
     Next i
 End Function
 
-' æœˆã‚·ãƒ¼ãƒˆï¼ˆ1æœˆï½12æœˆï¼‰ã‚’æ—¥ã‚·ãƒ¼ãƒˆé›†è¨ˆã¸æƒãˆã‚‹
-' æ—¢å­˜è¨­å®šãŒã‚ã£ã¦ã‚‚ä¸€åº¦ç™½ç´™ã«ã—ã¦ã‹ã‚‰å†è¨­å®šã™ã‚‹
+' ŒƒV[ƒgi1Œ`12Œj‚ğ“úƒV[ƒgWŒv‚Ö‘µ‚¦‚é
+' Šù‘¶İ’è‚ª‚ ‚Á‚Ä‚àˆê“x”’†‚É‚µ‚Ä‚©‚çÄİ’è‚·‚é
 Private Sub AlignMonthSheet(ByVal ws As Worksheet, ByVal wb As Workbook)
     Dim monthNumber As Long
     Dim yearNumber As Long
@@ -533,20 +533,20 @@ Private Sub AlignMonthSheet(ByVal ws As Worksheet, ByVal wb As Workbook)
     monthNumber = ParseMonthNumberFromSheetName(ws.Name)
     If monthNumber < 1 Or monthNumber > 12 Then Exit Sub
 
-    ' ã‚¯ãƒªã‚¢å‰ã«å¹´ã ã‘æ—¢å­˜æ—¥ä»˜ã‹ã‚‰å–ã‚‹
+    ' ƒNƒŠƒA‘O‚É”N‚¾‚¯Šù‘¶“ú•t‚©‚çæ‚é
     yearNumber = ResolveYearForMonthSheet(wb, ws)
     dayCount = Day(DateSerial(yearNumber, monthNumber + 1, 0))
 
-    ' æ—¢å­˜å†…å®¹ãƒ»æ›¸å¼ãƒ»ãƒ•ã‚£ãƒ«ã‚¿ã‚’ã™ã¹ã¦æ¶ˆã—ã¦çœŸã£ç™½ã«ã™ã‚‹
+    ' Šù‘¶“à—eE‘®EƒtƒBƒ‹ƒ^‚ğ‚·‚×‚ÄÁ‚µ‚Ä^‚Á”’‚É‚·‚é
     Call ClearMonthSheetCompletely(ws)
 
-    ' ãƒ˜ãƒƒãƒ€
-    ws.Range("A1").Value = "ç•ªå·"
-    ws.Range("B1").Value = "æ—¥ä»˜"
-    ws.Range("C1").Value = "å€‹æ•°"
-    ws.Range("D1").Value = "åˆè¨ˆæ™‚é–“"
-    ws.Range("E1").Value = "ãƒã‚§ãƒƒã‚¯çŠ¶æ…‹"
-    ws.Range("F1").Value = "ãƒã‚§ãƒƒã‚¯çŠ¶æ…‹æ®‹ã‚Š"
+    ' ƒwƒbƒ_
+    ws.Range("A1").Value = "”Ô†"
+    ws.Range("B1").Value = "“ú•t"
+    ws.Range("C1").Value = "ŒÂ”"
+    ws.Range("D1").Value = "‡ŒvŠÔ"
+    ws.Range("E1").Value = "ƒ`ƒFƒbƒNó‘Ô"
+    ws.Range("F1").Value = "ƒ`ƒFƒbƒNó‘Ôc‚è"
 
     For dayIndex = 1 To dayCount
         rowIndex = dayIndex + 1
@@ -560,23 +560,23 @@ Private Sub AlignMonthSheet(ByVal ws As Worksheet, ByVal wb As Workbook)
         If Len(daySheetName) = 0 Then
             ws.Cells(rowIndex, 3).Value = 0
             ws.Cells(rowIndex, 4).Value = 0
-            ws.Cells(rowIndex, 5).Value = "æœª"
+            ws.Cells(rowIndex, 5).Value = "–¢"
             ws.Cells(rowIndex, 6).Value = 0
         Else
             quotedName = QuoteSheetNameForFormula(daySheetName)
             ws.Cells(rowIndex, 3).Formula = "=IFERROR(MAX(0,COUNTA(" & quotedName & "!A:A)-1),0)"
             ws.Cells(rowIndex, 4).Formula = "=IFERROR(" & quotedName & "!K1*24,0)"
             ws.Cells(rowIndex, 5).Formula = "=IFERROR(IF(COUNTA(" & quotedName & "!" & statusColLetter & "2:" & _
-                statusColLetter & "1048576)=0,""æœª"",IF(COUNTIF(" & quotedName & "!" & statusColLetter & "2:" & _
-                statusColLetter & "1048576,""æ¸ˆã¿"")=COUNTA(" & quotedName & "!" & statusColLetter & "2:" & _
-                statusColLetter & "1048576),""æ¸ˆã¿"",""æœª"")),""æœª"")"
+                statusColLetter & "1048576)=0,""–¢"",IF(COUNTIF(" & quotedName & "!" & statusColLetter & "2:" & _
+                statusColLetter & "1048576,""Ï‚İ"")=COUNTA(" & quotedName & "!" & statusColLetter & "2:" & _
+                statusColLetter & "1048576),""Ï‚İ"",""–¢"")),""–¢"")"
             ws.Cells(rowIndex, 6).Formula = "=IFERROR(COUNTA(" & quotedName & "!" & statusColLetter & "2:" & _
                 statusColLetter & "1048576)-COUNTIF(" & quotedName & "!" & statusColLetter & "2:" & _
-                statusColLetter & "1048576,""æ¸ˆã¿""),0)"
+                statusColLetter & "1048576,""Ï‚İ""),0)"
         End If
     Next dayIndex
 
-    ' å…ˆé ­è¡Œã¯é»„è‰²ãƒ»å¤ªå­—ãƒ»ä¸­å¤®ã€å…¨ä½“ã«ç´°ç½«ç·š
+    ' æ“ªs‚Í‰©FE‘¾šE’†‰›A‘S‘Ì‚É×Œrü
     With ws.Range(ws.Cells(1, 1), ws.Cells(1, 6))
         .Font.Bold = True
         .HorizontalAlignment = xlCenter
@@ -598,7 +598,7 @@ Private Sub AlignMonthSheet(ByVal ws As Worksheet, ByVal wb As Workbook)
     Call FreezePanesAt(ws, "C2")
 End Sub
 
-' æŒ‡å®šã‚»ãƒ«ã§ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦æ ã‚’å›ºå®šã™ã‚‹
+' w’èƒZƒ‹‚ÅƒEƒBƒ“ƒhƒE˜g‚ğŒÅ’è‚·‚é
 Private Sub FreezePanesAt(ByVal ws As Worksheet, ByVal freezeCellAddress As String)
     ws.Activate
     With ActiveWindow
@@ -610,7 +610,7 @@ Private Sub FreezePanesAt(ByVal ws As Worksheet, ByVal freezeCellAddress As Stri
     End With
 End Sub
 
-' æœˆã‚·ãƒ¼ãƒˆã‚’å€¤ãƒ»æ›¸å¼ãƒ»ãƒ•ã‚£ãƒ«ã‚¿ã”ã¨ç™½ç´™ã«ã™ã‚‹
+' ŒƒV[ƒg‚ğ’lE‘®EƒtƒBƒ‹ƒ^‚²‚Æ”’†‚É‚·‚é
 Private Sub ClearMonthSheetCompletely(ByVal ws As Worksheet)
     On Error Resume Next
     If ws.FilterMode Then
@@ -622,7 +622,7 @@ Private Sub ClearMonthSheetCompletely(ByVal ws As Worksheet)
     ws.Cells.Clear
 End Sub
 
-' ã‚·ãƒ¼ãƒˆåã‹ã‚‰æœˆç•ªå·ã‚’å–ã‚‹ï¼ˆ1ï½12ã€‚å¤±æ•—æ™‚ 0ï¼‰
+' ƒV[ƒg–¼‚©‚çŒ”Ô†‚ğæ‚éi1`12B¸”s 0j
 Private Function ParseMonthNumberFromSheetName(ByVal sheetName As String) As Long
     Dim normalized As String
     Dim body As String
@@ -630,14 +630,14 @@ Private Function ParseMonthNumberFromSheetName(ByVal sheetName As String) As Lon
     ParseMonthNumberFromSheetName = 0
     normalized = NormalizeSheetNameDigits(sheetName)
     If Len(normalized) < 2 Then Exit Function
-    If Right$(normalized, 1) <> "æœˆ" Then Exit Function
+    If Right$(normalized, 1) <> "Œ" Then Exit Function
 
     body = Left$(normalized, Len(normalized) - 1)
     If Not IsDigitsOnly(body) Then Exit Function
     ParseMonthNumberFromSheetName = CLng(body)
 End Function
 
-' æœˆã‚·ãƒ¼ãƒˆç”¨ã®å¹´ã‚’è§£æ±ºã™ã‚‹
+' ŒƒV[ƒg—p‚Ì”N‚ğ‰ğŒˆ‚·‚é
 Private Function ResolveYearForMonthSheet(ByVal wb As Workbook, ByVal ws As Worksheet) As Long
     Dim rowIndex As Long
     Dim cellVal As Variant
@@ -645,7 +645,7 @@ Private Function ResolveYearForMonthSheet(ByVal wb As Workbook, ByVal ws As Work
     Dim i As Long
     Dim chunk As String
 
-    ' 1) æ—¢å­˜ B åˆ—ã®æ—¥ä»˜
+    ' 1) Šù‘¶ B —ñ‚Ì“ú•t
     For rowIndex = 2 To 32
         cellVal = ws.Cells(rowIndex, 2).Value
         If IsDate(cellVal) Then
@@ -654,30 +654,30 @@ Private Function ResolveYearForMonthSheet(ByVal wb As Workbook, ByVal ws As Work
         End If
     Next rowIndex
 
-    ' 2) ãƒ‘ã‚¹ã® YYYYå¹´
+    ' 2) ƒpƒX‚Ì YYYY”N
     pathText = wb.FullName
     For i = 1 To Len(pathText) - 4
         chunk = Mid$(pathText, i, 5)
         If Len(chunk) = 5 Then
-            If IsDigitsOnly(Left$(chunk, 4)) And Mid$(chunk, 5, 1) = "å¹´" Then
+            If IsDigitsOnly(Left$(chunk, 4)) And Mid$(chunk, 5, 1) = "”N" Then
                 ResolveYearForMonthSheet = CLng(Left$(chunk, 4))
                 Exit Function
             End If
         End If
     Next i
 
-    ' 3) å®Ÿè¡Œæ™‚ã®å¹´
+    ' 3) Às‚Ì”N
     ResolveYearForMonthSheet = Year(Date)
 End Function
 
-' æ—¥ç•ªå·ã«å¯¾å¿œã™ã‚‹æ—¥ã‚·ãƒ¼ãƒˆåã‚’è§£æ±ºã™ã‚‹
+' “ú”Ô†‚É‘Î‰‚·‚é“úƒV[ƒg–¼‚ğ‰ğŒˆ‚·‚é
 Private Function ResolveDaySheetName(ByVal wb As Workbook, ByVal dayNumber As Long) As String
     Dim candidates(1 To 3) As String
     Dim i As Long
 
     candidates(1) = CStr(dayNumber)
-    candidates(2) = CStr(dayNumber) & "æ—¥"
-    candidates(3) = "ç¬¬" & CStr(dayNumber) & "æ—¥"
+    candidates(2) = CStr(dayNumber) & "“ú"
+    candidates(3) = "‘æ" & CStr(dayNumber) & "“ú"
 
     ResolveDaySheetName = ""
     For i = 1 To 3
@@ -698,12 +698,12 @@ Private Function WorksheetExists(ByVal wb As Workbook, ByVal sheetName As String
     On Error GoTo 0
 End Function
 
-' æ•°å¼ç”¨ã«ã‚·ãƒ¼ãƒˆåã‚’ã‚¯ã‚©ãƒ¼ãƒˆã™ã‚‹
+' ”®—p‚ÉƒV[ƒg–¼‚ğƒNƒH[ƒg‚·‚é
 Private Function QuoteSheetNameForFormula(ByVal sheetName As String) As String
     QuoteSheetNameForFormula = "'" & Replace(sheetName, "'", "''") & "'"
 End Function
 
-' æ—¥ã‚·ãƒ¼ãƒˆã®ãƒã‚±ãƒƒãƒˆçŠ¶æ…‹åˆ—è¨˜å·ã‚’è¿”ã™ï¼ˆç„¡ã‘ã‚Œã° Iï¼‰
+' “úƒV[ƒg‚Ìƒ`ƒPƒbƒgó‘Ô—ñ‹L†‚ğ•Ô‚·i–³‚¯‚ê‚Î Ij
 Private Function ResolveTicketStatusColumnLetter(ByVal wb As Workbook, ByVal daySheetName As String) As String
     Dim ws As Worksheet
     Dim lastCol As Long
@@ -718,7 +718,7 @@ Private Function ResolveTicketStatusColumnLetter(ByVal wb As Workbook, ByVal day
     lastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
     For colIndex = 1 To lastCol
         label = NormalizeHeaderLabel(SafeCellText(ws.Cells(1, colIndex)))
-        If label = "ãƒã‚±ãƒƒãƒˆçŠ¶æ…‹" Then
+        If label = "ƒ`ƒPƒbƒgó‘Ô" Then
             ResolveTicketStatusColumnLetter = ColumnIndexToLetter(colIndex)
             Exit Function
         End If
@@ -740,7 +740,7 @@ Private Function ColumnIndexToLetter(ByVal colIndex As Long) As String
     ColumnIndexToLetter = result
 End Function
 
-' æ—¥è¨˜ã‚·ãƒ¼ãƒˆã‚’æ­£è¦æ›¸å¼ãƒ»ãƒ•ã‚£ãƒ«ã‚¿ãƒ»åˆæœŸå€¤ã¸æƒãˆã‚‹
+' “ú‹LƒV[ƒg‚ğ³‹K‘®EƒtƒBƒ‹ƒ^E‰Šú’l‚Ö‘µ‚¦‚é
 Private Sub AlignDaySheet(ByVal ws As Worksheet)
     Dim lastRow As Long
     Dim lastCol As Long
@@ -757,17 +757,17 @@ Private Sub AlignDaySheet(ByVal ws As Worksheet)
 
     Call NormalizeHeaderRow(ws, lastCol)
 
-    ' ç©ºç™½ã ã‘ã®ãƒ‡ãƒ¼ã‚¿è¡Œã‚’å‰Šé™¤
+    ' ‹ó”’‚¾‚¯‚Ìƒf[ƒ^s‚ğíœ
     Call DeleteBlankDataRows(ws)
 
     lastRow = FindLastDataRow(ws, lastCol)
     If lastRow < 1 Then lastRow = 1
 
-    ' å…ˆã«è¡Œæ•°å¼ã‚’å…¥ã‚Œã€ãã®å¾Œã«åˆè¨ˆ
+    ' æ‚És”®‚ğ“ü‚êA‚»‚ÌŒã‚É‡Œv
     Call EnsureRowInitialFormulas(ws, lastRow)
     Call EnsureSummaryInitialValues(ws, lastCol, lastRow)
 
-    ' åˆè¨ˆæ•°å¼ã®è¿½è¨˜ã§åˆ—ãŒå¢—ãˆã‚‹å ´åˆãŒã‚ã‚‹ãŸã‚å†å–å¾—
+    ' ‡Œv”®‚Ì’Ç‹L‚Å—ñ‚ª‘‚¦‚éê‡‚ª‚ ‚é‚½‚ßÄæ“¾
     lastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
     lastRow = FindLastDataRow(ws, lastCol)
     If lastRow < 1 Then lastRow = 1
@@ -795,8 +795,8 @@ Private Function FindLastDataRow(ByVal ws As Worksheet, ByVal lastCol As Long) A
     FindLastDataRow = result
 End Function
 
-' è¡Œå…¨ä½“ãŒç©ºç™½ã®ãƒ‡ãƒ¼ã‚¿è¡Œã‚’ä¸‹ã‹ã‚‰å‰Šé™¤ã™ã‚‹ï¼ˆ1è¡Œç›®ãƒ˜ãƒƒãƒ€ã¯æ®‹ã™ï¼‰
-' æ›¸å¼ã ã‘æ®‹ã£ãŸæœ«å°¾è¡Œã‚‚ UsedRange åŸºæº–ã§æ‹¾ã†
+' s‘S‘Ì‚ª‹ó”’‚Ìƒf[ƒ^s‚ğ‰º‚©‚çíœ‚·‚éi1s–Úƒwƒbƒ_‚Íc‚·j
+' ‘®‚¾‚¯c‚Á‚½––”ös‚à UsedRange Šî€‚ÅE‚¤
 Private Sub DeleteBlankDataRows(ByVal ws As Worksheet)
     Dim lastCol As Long
     Dim lastRow As Long
@@ -828,7 +828,7 @@ Private Sub DeleteBlankDataRows(ByVal ws As Worksheet)
     Next rowIndex
 End Sub
 
-' æŒ‡å®šè¡Œã® 1ï½lastCol ãŒã™ã¹ã¦ç©ºç™½ã‹ï¼ˆè¡¨ç¤ºå€¤ãŒç©ºãªã‚‰ç©ºç™½æ‰±ã„ï¼‰
+' w’ès‚Ì 1`lastCol ‚ª‚·‚×‚Ä‹ó”’‚©i•\¦’l‚ª‹ó‚È‚ç‹ó”’ˆµ‚¢j
 Private Function IsBlankDataRow(ByVal ws As Worksheet, ByVal rowIndex As Long, ByVal lastCol As Long) As Boolean
     Dim colIndex As Long
     Dim cellVal As Variant
@@ -852,16 +852,16 @@ Private Function NormalizeHeaderLabel(ByVal raw As String) As String
 
     trimmed = Trim$(raw)
     Select Case trimmed
-        Case "åˆã‚", "å§‹ã‚"
-            NormalizeHeaderLabel = "é–‹å§‹"
-        Case "çµ‚ã‚ã‚Š"
-            NormalizeHeaderLabel = "çµ‚äº†"
-        Case "åˆè¨ˆ"
-            NormalizeHeaderLabel = "åˆè¨ˆæ™‚é–“"
-        Case "åˆè¨ˆé …ç›®æ•°"
-            NormalizeHeaderLabel = "åˆè¨ˆæ•°"
-        Case "ãƒã‚±ãƒƒãƒˆ", "ãƒã‚±ãƒƒãƒˆçŠ¶æ³"
-            NormalizeHeaderLabel = "ãƒã‚±ãƒƒãƒˆçŠ¶æ…‹"
+        Case "‰‚ß", "n‚ß"
+            NormalizeHeaderLabel = "ŠJn"
+        Case "I‚í‚è"
+            NormalizeHeaderLabel = "I—¹"
+        Case "‡Œv"
+            NormalizeHeaderLabel = "‡ŒvŠÔ"
+        Case "‡Œv€–Ú”"
+            NormalizeHeaderLabel = "‡Œv”"
+        Case "ƒ`ƒPƒbƒg", "ƒ`ƒPƒbƒgó‹µ"
+            NormalizeHeaderLabel = "ƒ`ƒPƒbƒgó‘Ô"
         Case Else
             NormalizeHeaderLabel = trimmed
     End Select
@@ -888,7 +888,7 @@ ContinueLoop:
     Next colIndex
 End Sub
 
-' åˆè¨ˆæ™‚é–“ / åˆè¨ˆæ•° ã®åˆæœŸå€¤ã‚’è£œå®Œ
+' ‡ŒvŠÔ / ‡Œv” ‚Ì‰Šú’l‚ğ•âŠ®
 Private Sub EnsureSummaryInitialValues(ByVal ws As Worksheet, ByVal lastCol As Long, ByVal lastRow As Long)
     Dim colIndex As Long
     Dim label As String
@@ -900,7 +900,7 @@ Private Sub EnsureSummaryInitialValues(ByVal ws As Worksheet, ByVal lastCol As L
     dataLastRow = lastRow
     If dataLastRow < 2 Then dataLastRow = 2
 
-    ' åˆè¨ˆæ™‚é–“ã¯ã‚¨ãƒ©ãƒ¼è¡Œã‚’ 0 æ‰±ã„ã€‚åˆè¨ˆæ•°ã¯ A åˆ—ã®æ•°å€¤ä»¶æ•°ã®ã¿
+    ' ‡ŒvŠÔ‚ÍƒGƒ‰[s‚ğ 0 ˆµ‚¢B‡Œv”‚Í A —ñ‚Ì”’lŒ”‚Ì‚İ
     sumFormula = "IFERROR(SUM(D2:D" & dataLastRow & "),0)"
     countFormula = "COUNT(A:A)"
 
@@ -910,16 +910,16 @@ Private Sub EnsureSummaryInitialValues(ByVal ws As Worksheet, ByVal lastCol As L
         If IsError(cellVal) Then GoTo ContinueLoop
 
         label = NormalizeHeaderLabel(CStr(cellVal))
-        If label = "åˆè¨ˆæ™‚é–“" Then
+        If label = "‡ŒvŠÔ" Then
             Call ForceAdjacentFormula(ws, colIndex + 1, sumFormula, "[h]:mm:ss")
-        ElseIf label = "åˆè¨ˆæ•°" Then
+        ElseIf label = "‡Œv”" Then
             Call ForceAdjacentFormula(ws, colIndex + 1, countFormula, "0.00")
         End If
 ContinueLoop:
     Next colIndex
 End Sub
 
-' åˆè¨ˆç”¨ã®éš£æ¥ã‚»ãƒ«ã¸æ•°å¼ã‚’å¿…ãšæ›¸ãè¾¼ã‚€ï¼ˆé€£ç•ªãªã©æ—¢å­˜ãƒ©ãƒ™ãƒ«ã¯ä¸Šæ›¸ãã—ãªã„ï¼‰
+' ‡Œv—p‚Ì—×ÚƒZƒ‹‚Ö”®‚ğ•K‚¸‘‚«‚Şi˜A”Ô‚È‚ÇŠù‘¶ƒ‰ƒxƒ‹‚Íã‘‚«‚µ‚È‚¢j
 Private Sub ForceAdjacentFormula(ByVal ws As Worksheet, ByVal formulaCol As Long, _
                                  ByVal expectedFormula As String, ByVal numberFormat As String)
     Dim cell As Range
@@ -932,7 +932,7 @@ Private Sub ForceAdjacentFormula(ByVal ws As Worksheet, ByVal formulaCol As Long
         If Not IsError(cell.Value) Then
             existing = NormalizeHeaderLabel(CStr(cell.Value))
             If Len(existing) > 0 And Not IsFormulaLikeLabel(existing) Then
-                ' é€£ç•ªãƒ»å†…å®¹ãªã©ã®ãƒ©ãƒ™ãƒ«åˆ—ã‚’åˆè¨ˆæ•°å¼ã§æ½°ã•ãªã„
+                ' ˜A”ÔE“à—e‚È‚Ç‚Ìƒ‰ƒxƒ‹—ñ‚ğ‡Œv”®‚Å’×‚³‚È‚¢
                 Exit Sub
             End If
         End If
@@ -950,7 +950,7 @@ Private Function IsFormulaLikeLabel(ByVal text As String) As Boolean
         Or Left$(upper, 8) = "IFERROR(")
 End Function
 
-' æ™‚é–“ãƒ»é€£ç•ªã®åˆæœŸæ•°å¼ã‚’ãƒ‡ãƒ¼ã‚¿è¡Œã¸è£œå®Œï¼ˆåˆ—ã¯ãƒ˜ãƒƒãƒ€åã§è§£æ±ºã€‚æ—§å½¢å¼ã® G=SUM ã‚’é€£ç•ªæ‰±ã„ã—ãªã„ï¼‰
+' ŠÔE˜A”Ô‚Ì‰Šú”®‚ğƒf[ƒ^s‚Ö•âŠ®i—ñ‚Íƒwƒbƒ_–¼‚Å‰ğŒˆB‹ŒŒ`®‚Ì G=SUM ‚ğ˜A”Ôˆµ‚¢‚µ‚È‚¢j
 Private Sub EnsureRowInitialFormulas(ByVal ws As Worksheet, ByVal lastRow As Long)
     Dim rowIndex As Long
     Dim durationCol As Long
@@ -967,12 +967,12 @@ Private Sub EnsureRowInitialFormulas(ByVal ws As Worksheet, ByVal lastRow As Lon
 
     If lastRow < 2 Then Exit Sub
 
-    durationCol = FindHeaderColumn(ws, "æ™‚é–“")
-    sequenceCol = FindHeaderColumn(ws, "é€£ç•ª")
-    startCol = FindHeaderColumn(ws, "é–‹å§‹")
-    endCol = FindHeaderColumn(ws, "çµ‚äº†")
-    categoryCol = FindHeaderColumn(ws, "ã‚«ãƒ†ã‚´ãƒª")
-    contentCol = FindHeaderColumn(ws, "å†…å®¹")
+    durationCol = FindHeaderColumn(ws, "ŠÔ")
+    sequenceCol = FindHeaderColumn(ws, "˜A”Ô")
+    startCol = FindHeaderColumn(ws, "ŠJn")
+    endCol = FindHeaderColumn(ws, "I—¹")
+    categoryCol = FindHeaderColumn(ws, "ƒJƒeƒSƒŠ")
+    contentCol = FindHeaderColumn(ws, "“à—e")
 
     If startCol > 0 Then startLetter = ColumnIndexToLetter(startCol)
     If endCol > 0 Then endLetter = ColumnIndexToLetter(endCol)
@@ -984,14 +984,14 @@ Private Sub EnsureRowInitialFormulas(ByVal ws As Worksheet, ByVal lastRow As Lon
         If durationCol > 0 And startCol > 0 And endCol > 0 Then
             Set durationCell = ws.Cells(rowIndex, durationCol)
             If ShouldFillInitialFormula(durationCell) Then
-                ' æ–‡å­—åˆ—æ™‚åˆ»ã§ã‚‚ #VALUE! ã«ãªã‚‰ãªã„ã‚ˆã† IFERROR ã§ä¿è­·
+                ' •¶š—ñ‚Å‚à #VALUE! ‚É‚È‚ç‚È‚¢‚æ‚¤ IFERROR ‚Å•ÛŒì
                 durationCell.Formula = "=IF(" & endLetter & rowIndex & "="""","""",IFERROR(" & _
                     endLetter & rowIndex & "-" & startLetter & rowIndex & _
                     ",IFERROR(TIMEVALUE(" & endLetter & rowIndex & ")-TIMEVALUE(" & startLetter & rowIndex & "),0)))"
             End If
         End If
 
-        ' é€£ç•ªãƒ˜ãƒƒãƒ€ãŒã‚ã‚‹åˆ—ã ã‘ã€‚åˆè¨ˆã® SUM åˆ—ï¼ˆæ—§ Gï¼‰ã¸ã¯æ›¸ã‹ãªã„
+        ' ˜A”Ôƒwƒbƒ_‚ª‚ ‚é—ñ‚¾‚¯B‡Œv‚Ì SUM —ñi‹Œ Gj‚Ö‚Í‘‚©‚È‚¢
         If sequenceCol > 0 And categoryCol > 0 Then
             Set sequenceCell = ws.Cells(rowIndex, sequenceCol)
             If ShouldFillInitialFormula(sequenceCell) Then
@@ -1003,7 +1003,7 @@ ContinueLoop:
     Next rowIndex
 End Sub
 
-' 1 è¡Œç›®ã‹ã‚‰æ­£è¦åŒ–ãƒ©ãƒ™ãƒ«ã®åˆ—ç•ªå·ã‚’è¿”ã™ï¼ˆç„¡ã‘ã‚Œã° 0ï¼‰
+' 1 s–Ú‚©‚ç³‹K‰»ƒ‰ƒxƒ‹‚Ì—ñ”Ô†‚ğ•Ô‚·i–³‚¯‚ê‚Î 0j
 Private Function FindHeaderColumn(ByVal ws As Worksheet, ByVal expectedLabel As String) As Long
     Dim lastCol As Long
     Dim colIndex As Long
@@ -1047,7 +1047,7 @@ Private Function ShouldFillInitialFormula(ByVal cell As Range) As Boolean
         Exit Function
     End If
 
-    ' å®šæ•° 0 ã¯åˆæœŸãƒ—ãƒ¬ãƒ¼ã‚¹ãƒ›ãƒ«ãƒ€ã¨ã—ã¦æ•°å¼ã¸ç½®ãæ›ãˆã‚‹
+    ' ’è” 0 ‚Í‰ŠúƒvƒŒ[ƒXƒzƒ‹ƒ_‚Æ‚µ‚Ä”®‚Ö’u‚«Š·‚¦‚é
     If IsNumeric(cell.Value) Then
         ShouldFillInitialFormula = (CDbl(cell.Value) = 0#)
         Exit Function
@@ -1064,7 +1064,7 @@ Private Sub ApplyCanonicalStyles(ByVal ws As Worksheet, ByVal lastRow As Long, B
     Dim styleLastCol As Long
     Dim summaryStartCol As Long
 
-    ' åˆè¨ˆæ™‚é–“ä»¥é™ã¯æ›¸å¼ãƒ»ç½«ç·šãªã—ï¼ˆæ•°å¼ã‚»ãƒ«ã®æ•°å€¤æ›¸å¼ã®ã¿åˆ¥é€”ï¼‰
+    ' ‡ŒvŠÔˆÈ~‚Í‘®EŒrü‚È‚µi”®ƒZƒ‹‚Ì”’l‘®‚Ì‚İ•Ê“rj
     summaryStartCol = FindSummaryStartColumn(ws, lastCol)
     If summaryStartCol > 0 Then
         styleLastCol = summaryStartCol - 1
@@ -1086,13 +1086,13 @@ Private Sub ApplyCanonicalStyles(ByVal ws As Worksheet, ByVal lastRow As Long, B
             Call ApplyThinBorders(dataRange)
 
             If IsNumericRightAlignedLabel(headerLabel) Then
-                ' ç•ªå·ãƒ»é–‹å§‹ãƒ»çµ‚äº†ãƒ»æ™‚é–“ãƒ»é€£ç•ªã¯æ•°å€¤ã®å³æƒãˆ
+                ' ”Ô†EŠJnEI—¹EŠÔE˜A”Ô‚Í”’l‚Ì‰E‘µ‚¦
                 dataRange.HorizontalAlignment = xlRight
-                If headerLabel = "é–‹å§‹" Or headerLabel = "çµ‚äº†" Or headerLabel = "æ™‚é–“" Then
+                If headerLabel = "ŠJn" Or headerLabel = "I—¹" Or headerLabel = "ŠÔ" Then
                     dataRange.numberFormat = "h:mm"
                 End If
             Else
-                ' ãã‚Œä»¥å¤–ã¯æ–‡å­—åˆ—ã®å·¦æƒãˆ
+                ' ‚»‚êˆÈŠO‚Í•¶š—ñ‚Ì¶‘µ‚¦
                 dataRange.HorizontalAlignment = xlLeft
             End If
         End If
@@ -1101,7 +1101,7 @@ Private Sub ApplyCanonicalStyles(ByVal ws As Worksheet, ByVal lastRow As Long, B
     Call ApplyThinBorders(ws.Range(ws.Cells(1, 1), ws.Cells(1, styleLastCol)))
 End Sub
 
-' åˆè¨ˆæ™‚é–“ï¼ˆã¾ãŸã¯åˆè¨ˆæ•°å¼ï¼‰ä»¥é™ã®é–‹å§‹åˆ—
+' ‡ŒvŠÔi‚Ü‚½‚Í‡Œv”®jˆÈ~‚ÌŠJn—ñ
 Private Function FindSummaryStartColumn(ByVal ws As Worksheet, ByVal lastCol As Long) As Long
     Dim colIndex As Long
     Dim label As String
@@ -1114,14 +1114,14 @@ Private Function FindSummaryStartColumn(ByVal ws As Worksheet, ByVal lastCol As 
         End If
 
         label = NormalizeHeaderLabel(CStr(ws.Cells(1, colIndex).Value))
-        If label = "åˆè¨ˆæ™‚é–“" Or label = "åˆè¨ˆæ•°" Or IsFormulaLikeLabel(label) Then
+        If label = "‡ŒvŠÔ" Or label = "‡Œv”" Or IsFormulaLikeLabel(label) Then
             FindSummaryStartColumn = colIndex
             Exit Function
         End If
     Next colIndex
 End Function
 
-' åˆè¨ˆæ™‚é–“ä»¥é™ã®æ›¸å¼ãƒ»ç½«ç·šã‚’å¤–ã™
+' ‡ŒvŠÔˆÈ~‚Ì‘®EŒrü‚ğŠO‚·
 Private Sub ClearSummaryAreaStyle(ByVal ws As Worksheet, ByVal startCol As Long, _
                                   ByVal lastCol As Long, ByVal lastRow As Long)
     Dim target As Range
@@ -1139,7 +1139,7 @@ Private Sub ClearSummaryAreaStyle(ByVal ws As Worksheet, ByVal startCol As Long,
     target.HorizontalAlignment = xlGeneral
 End Sub
 
-' K1(SUM)ãƒ»M1(COUNT) ãªã©åˆè¨ˆã®æ•°å¼ã‚»ãƒ«ã ã‘æ•°å€¤æ›¸å¼ã‚’ä»˜ã‘ã‚‹
+' K1(SUM)EM1(COUNT) ‚È‚Ç‡Œv‚Ì”®ƒZƒ‹‚¾‚¯”’l‘®‚ğ•t‚¯‚é
 Private Sub ApplySummaryNumberFormats(ByVal ws As Worksheet, ByVal startCol As Long, ByVal lastCol As Long)
     Dim colIndex As Long
     Dim cell As Range
@@ -1159,20 +1159,20 @@ ContinueLoop:
     Next colIndex
 End Sub
 
-' æ•°å€¤ã¨ã—ã¦å³æƒãˆã™ã‚‹åˆ—ã‹
+' ”’l‚Æ‚µ‚Ä‰E‘µ‚¦‚·‚é—ñ‚©
 Private Function IsNumericRightAlignedLabel(ByVal label As String) As Boolean
     Select Case label
-        Case "ç•ªå·", "é–‹å§‹", "çµ‚äº†", "æ™‚é–“", "é€£ç•ª"
+        Case "”Ô†", "ŠJn", "I—¹", "ŠÔ", "˜A”Ô"
             IsNumericRightAlignedLabel = True
         Case Else
             IsNumericRightAlignedLabel = False
     End Select
 End Function
 
-' ãƒ•ã‚£ãƒ«ã‚¿ä¸è¦åˆ—ã‹ï¼ˆç•ªå·ãƒ»é–‹å§‹ãƒ»çµ‚äº†ãƒ»æ™‚é–“ï¼‰
+' ƒtƒBƒ‹ƒ^•s—v—ñ‚©i”Ô†EŠJnEI—¹EŠÔj
 Private Function IsFilterExcludedLabel(ByVal label As String) As Boolean
     Select Case label
-        Case "ç•ªå·", "é–‹å§‹", "çµ‚äº†", "æ™‚é–“"
+        Case "”Ô†", "ŠJn", "I—¹", "ŠÔ"
             IsFilterExcludedLabel = True
         Case Else
             IsFilterExcludedLabel = False
@@ -1197,7 +1197,7 @@ Private Sub ApplyThinBorders(ByVal target As Range)
     End With
 End Sub
 
-' ãƒ•ã‚£ãƒ«ã‚¿é–‹å§‹åˆ—ï¼ˆç•ªå·ãƒ»é–‹å§‹ãƒ»çµ‚äº†ãƒ»æ™‚é–“ã®ç›´å¾Œï¼‰
+' ƒtƒBƒ‹ƒ^ŠJn—ñi”Ô†EŠJnEI—¹EŠÔ‚Ì’¼Œãj
 Private Function FindAutoFilterFirstColumn(ByVal ws As Worksheet, ByVal lastCol As Long) As Long
     Dim colIndex As Long
     Dim label As String
@@ -1209,7 +1209,7 @@ Private Function FindAutoFilterFirstColumn(ByVal ws As Worksheet, ByVal lastCol 
 
         label = NormalizeHeaderLabel(CStr(ws.Cells(1, colIndex).Value))
         If IsFormulaLikeLabel(label) Then Exit For
-        If label = "åˆè¨ˆæ™‚é–“" Or label = "åˆè¨ˆæ•°" Then Exit For
+        If label = "‡ŒvŠÔ" Or label = "‡Œv”" Then Exit For
 
         If Not IsFilterExcludedLabel(label) Then
             result = colIndex
@@ -1220,7 +1220,7 @@ Private Function FindAutoFilterFirstColumn(ByVal ws As Worksheet, ByVal lastCol 
     FindAutoFilterFirstColumn = result
 End Function
 
-' åˆè¨ˆç³»ãƒ»æ•°å¼ãƒ˜ãƒƒãƒ€ã®æ‰‹å‰ã¾ã§ã‚’ãƒ•ã‚£ãƒ«ã‚¿å¯¾è±¡ã«ã™ã‚‹
+' ‡ŒvŒnE”®ƒwƒbƒ_‚Ìè‘O‚Ü‚Å‚ğƒtƒBƒ‹ƒ^‘ÎÛ‚É‚·‚é
 Private Function FindAutoFilterLastColumn(ByVal ws As Worksheet, ByVal lastCol As Long) As Long
     Dim colIndex As Long
     Dim label As String
@@ -1236,8 +1236,8 @@ Private Function FindAutoFilterLastColumn(ByVal ws As Worksheet, ByVal lastCol A
         If IsFormulaLikeLabel(label) Then
             Exit For
         End If
-        If label = "åˆè¨ˆæ™‚é–“" Or label = "åˆè¨ˆæ•°" Or label = "ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆ" Then
-            If label = "ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆ" Then
+        If label = "‡ŒvŠÔ" Or label = "‡Œv”" Or label = "ƒvƒƒWƒFƒNƒg" Then
+            If label = "ƒvƒƒWƒFƒNƒg" Then
                 result = colIndex
             End If
             Exit For
@@ -1260,6 +1260,6 @@ Private Sub ApplyDataAutoFilter(ByVal ws As Worksheet, ByVal lastRow As Long, _
         ws.AutoFilterMode = False
     End If
 
-    ' ç•ªå·?æ™‚é–“ã¯é™¤å¤–ã—ã€ãƒã‚±ãƒƒãƒˆç•ªå·?ãƒã‚±ãƒƒãƒˆçŠ¶æ…‹ï¼ˆã¾ãŸã¯ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆï¼‰ã ã‘ã«ãƒ•ã‚£ãƒ«ã‚¿
+    ' ”Ô†?ŠÔ‚ÍœŠO‚µAƒ`ƒPƒbƒg”Ô†?ƒ`ƒPƒbƒgó‘Ôi‚Ü‚½‚ÍƒvƒƒWƒFƒNƒgj‚¾‚¯‚ÉƒtƒBƒ‹ƒ^
     ws.Range(ws.Cells(1, filterFirstCol), ws.Cells(lastRow, filterLastCol)).AutoFilter
 End Sub

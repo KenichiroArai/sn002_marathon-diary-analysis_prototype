@@ -2,6 +2,7 @@ import type { DiaryTypeItem } from "../model/diaryTypes";
 
 import { buildHeaderGuidance, buildNamingGuidance } from "./buildDiffGuidance";
 import { compareToBaseline, listDiffFiles } from "./compareToBaseline";
+import { findFileHint, formatFilePathWithHint } from "./formatFileHint";
 import { formatExtensions } from "./formatExtensions";
 import { formatYearRange } from "./formatYearRange";
 
@@ -47,7 +48,9 @@ export function buildDiffTypesCsv(input: DiffTypesCsvInput): string {
     const headerLabel = type.headers.join(" | ");
     const missingHeaderLabel = comparison.headersMissing.join(" | ");
     const guidanceLabel = headerGuidance.join(" | ");
-    const sampleLabel = listDiffFiles(type, input.baselineTypeId).join(" | ");
+    const sampleLabel = listDiffFiles(type, input.baselineTypeId)
+      .map((path) => formatFilePathWithHint(path, findFileHint(type.fileHints, path)))
+      .join(" | ");
     const cells = [
       "差あり",
       type.id,

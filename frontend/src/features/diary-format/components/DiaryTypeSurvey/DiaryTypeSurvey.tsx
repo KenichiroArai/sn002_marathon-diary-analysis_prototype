@@ -11,8 +11,14 @@ import {
 } from "../../lib/compareToBaseline";
 import { downloadTextFile } from "../../lib/downloadTextFile";
 import { formatExtensions } from "../../lib/formatExtensions";
+import {
+  findFileHint,
+  formatErrorHint,
+  formatFileHint,
+} from "../../lib/formatFileHint";
 import { formatYearRange } from "../../lib/formatYearRange";
 import type { DiaryTypesResponse } from "../../model/diaryTypes";
+import { FileHintPopup } from "../FileHintPopup";
 
 import styles from "./DiaryTypeSurvey.module.css";
 
@@ -188,6 +194,7 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
             CSVダウンロード
           </button>
         </div>
+        <p className={styles.hint}>ファイル名にカーソルを置くと確認シートが出ます</p>
         {diffTypes.length === 0 ? (
           <p className={styles.status}>差があるタイプはありません。すべて最新タイプと一致しています。</p>
         ) : (
@@ -265,9 +272,16 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
                       <td>{extensionLabel}</td>
                       <td>
                         <ul className={styles.samples}>
-                          {filePaths.map((sample) => (
-                            <li key={sample}>{sample}</li>
-                          ))}
+                          {filePaths.map((sample) => {
+                            const hint = findFileHint(type.fileHints, sample);
+                            const hintText = hint === null ? null : formatFileHint(hint);
+
+                            return (
+                              <li key={sample}>
+                                <FileHintPopup path={sample} hintText={hintText} />
+                              </li>
+                            );
+                          })}
                         </ul>
                       </td>
                     </tr>
@@ -280,13 +294,22 @@ export function DiaryTypeSurvey(props: DiaryTypeSurveyProps) {
       </section>
 
       {data.errors.length > 0 ? (
-        <ul className={styles.errorList}>
-          {data.errors.map((item) => (
-            <li key={`${item.path}:${item.message}`}>
-              {item.path}: {item.message}
-            </li>
-          ))}
-        </ul>
+        <section className={styles.block}>
+          <h2 className={styles.heading}>エラー一覧</h2>
+          <p className={styles.hint}>ファイル名にカーソルを置くと確認シートが出ます</p>
+          <ul className={styles.errorList}>
+            {data.errors.map((item) => {
+              const hintText = formatErrorHint(item);
+
+              return (
+                <li key={`${item.path}:${item.message}`}>
+                  <FileHintPopup path={item.path} hintText={hintText} />
+                  {`: ${item.message}`}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
     </section>
   );

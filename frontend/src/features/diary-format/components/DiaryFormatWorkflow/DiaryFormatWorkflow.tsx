@@ -7,6 +7,7 @@ import { postDiaryFormatAlign } from "../../api/postDiaryFormatAlign";
 import { useDiaryTypes } from "../../hooks/useDiaryTypes";
 import { chunkPaths } from "../../lib/chunkPaths";
 import { isDiffType, listDiffFiles } from "../../lib/compareToBaseline";
+import { findFileHint, formatFileHint } from "../../lib/formatFileHint";
 import {
   adjacentWorkflowStep,
   WORKFLOW_STEPS,
@@ -14,6 +15,7 @@ import {
 } from "../../lib/workflowSteps";
 import type { DiaryFormatAlignFileResult } from "../../model/diaryFormatAlign";
 import { DiaryTypeSurvey } from "../DiaryTypeSurvey";
+import { FileHintPopup } from "../FileHintPopup";
 
 import styles from "./DiaryFormatWorkflow.module.css";
 
@@ -381,6 +383,7 @@ export function DiaryFormatWorkflow() {
           <p className={styles.status}>
             差があるタイプ／ファイルを選びます。選択中: {String(selectedPaths.length)} 件
           </p>
+          <p className={styles.status}>ファイル名にカーソルを置くと確認シートが出ます</p>
           <div className={styles.selectAllRow}>
             <button type="button" className={styles.button} onClick={selectAllDiffFiles}>
               差分を全選択
@@ -408,20 +411,25 @@ export function DiaryFormatWorkflow() {
                   </label>
                 </h2>
                 <ul className={styles.fileList}>
-                  {filePaths.map((path) => (
-                    <li key={path} className={styles.fileItem}>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={selectedSet.has(path)}
-                          onChange={(event) => {
-                            toggleFile(path, event.target.checked);
-                          }}
-                        />{" "}
-                        {path}
-                      </label>
-                    </li>
-                  ))}
+                  {filePaths.map((path) => {
+                    const hint = findFileHint(type.fileHints, path);
+                    const hintText = hint === null ? null : formatFileHint(hint);
+
+                    return (
+                      <li key={path} className={styles.fileItem}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={selectedSet.has(path)}
+                            onChange={(event) => {
+                              toggleFile(path, event.target.checked);
+                            }}
+                          />{" "}
+                          <FileHintPopup path={path} hintText={hintText} />
+                        </label>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             );

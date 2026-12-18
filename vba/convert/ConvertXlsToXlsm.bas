@@ -12,12 +12,12 @@ Public Sub ConvertXlsToXlsm()
     Dim foundXls As Long
     Dim foundXlsx As Long
 
-    rootPath = PickFolderPath("D:\SVN\æ—¥å¸¸ä½œæ¥­\trunk\è¨˜éŒ²\ãƒãƒ©ã‚½ãƒ³æ—¥è¨˜\2008å¹´")
+    rootPath = PickFolderPath("D:\SVN\“úíì‹Æ\trunk\‹L˜^\ƒ}ƒ‰ƒ\ƒ““ú‹L\2008”N")
     If Len(Trim$(rootPath)) = 0 Then Exit Sub
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     If Not fso.FolderExists(rootPath) Then
-        MsgBox "ãƒ•ã‚©ãƒ«ãƒ€ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“: " & rootPath, vbExclamation
+        MsgBox "ƒtƒHƒ‹ƒ_‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñ: " & rootPath, vbExclamation
         Exit Sub
     End If
 
@@ -36,20 +36,20 @@ Public Sub ConvertXlsToXlsm()
     GoTo CleanExit
 
 CleanFail:
-    MsgBox "ã‚¨ãƒ©ãƒ¼: " & Err.Description & vbCrLf & _
-           "ãƒ‘ã‚¹: " & rootPath, vbCritical
+    MsgBox "ƒGƒ‰[: " & Err.Description & vbCrLf & _
+           "ƒpƒX: " & rootPath, vbCritical
 
 CleanExit:
     Application.EnableEvents = True
     Application.DisplayAlerts = True
     Application.ScreenUpdating = True
-    MsgBox "å®Œäº†" & vbCrLf & _
-           "å¯¾è±¡ãƒ•ã‚©ãƒ«ãƒ€: " & rootPath & vbCrLf & _
-           "ç™ºè¦‹ .xls: " & foundXls & " ä»¶" & vbCrLf & _
-           "ç™ºè¦‹ .xlsx: " & foundXlsx & " ä»¶" & vbCrLf & _
-           "å¤‰æ›: " & processed & " ä»¶" & vbCrLf & _
-           "ã‚¹ã‚­ãƒƒãƒ—: " & skipped & " ä»¶" & vbCrLf & _
-           "å¤±æ•—: " & failed & " ä»¶", vbInformation
+    MsgBox "Š®—¹" & vbCrLf & _
+           "‘ÎÛƒtƒHƒ‹ƒ_: " & rootPath & vbCrLf & _
+           "”­Œ© .xls: " & foundXls & " Œ" & vbCrLf & _
+           "”­Œ© .xlsx: " & foundXlsx & " Œ" & vbCrLf & _
+           "•ÏŠ·: " & processed & " Œ" & vbCrLf & _
+           "ƒXƒLƒbƒv: " & skipped & " Œ" & vbCrLf & _
+           "¸”s: " & failed & " Œ", vbInformation
 End Sub
 
 Private Function PickFolderPath(ByVal defaultPath As String) As String
@@ -62,7 +62,7 @@ Private Function PickFolderPath(ByVal defaultPath As String) As String
     On Error GoTo 0
 
     If Not dlg Is Nothing Then
-        dlg.Title = "xls/xlsx ã‚’ xlsm ã«å¤‰æ›ã™ã‚‹ãƒ•ã‚©ãƒ«ãƒ€ã‚’é¸æŠ"
+        dlg.Title = "xls/xlsx ‚ğ xlsm ‚É•ÏŠ·‚·‚éƒtƒHƒ‹ƒ_‚ğ‘I‘ğ"
         dlg.AllowMultiSelect = False
         If Len(Dir$(defaultPath, vbDirectory)) > 0 Then
             dlg.InitialFileName = defaultPath
@@ -71,11 +71,11 @@ Private Function PickFolderPath(ByVal defaultPath As String) As String
             PickFolderPath = dlg.SelectedItems(1)
             Exit Function
         End If
-        ' ã‚­ãƒ£ãƒ³ã‚»ãƒ«æ™‚ã¯æ‰‹å‹•å…¥åŠ›ã¸
+        ' ƒLƒƒƒ“ƒZƒ‹‚Íè“®“ü—Í‚Ö
     End If
 
-    typed = InputBox("å‡¦ç†ã™ã‚‹ãƒ•ã‚©ãƒ«ãƒ€ã®ãƒ‘ã‚¹ã‚’å…¥åŠ›ã—ã¦ãã ã•ã„", _
-                     "xlsâ†’xlsmå¤‰æ›", _
+    typed = InputBox("ˆ—‚·‚éƒtƒHƒ‹ƒ_‚ÌƒpƒX‚ğ“ü—Í‚µ‚Ä‚­‚¾‚³‚¢", _
+                     "xls¨xlsm•ÏŠ·", _
                      defaultPath)
     PickFolderPath = Trim$(typed)
 End Function
@@ -94,7 +94,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folderPath As String, _
     Dim subCount As Long
     Dim subName As String
 
-    ' å…ˆã«ãƒ•ã‚¡ã‚¤ãƒ«ä¸€è¦§ã‚’å›ºå®šï¼ˆå¤‰æ›ä¸­ã®å‰Šé™¤ã§åˆ—æŒ™ãŒå´©ã‚Œãªã„ã‚ˆã†ã«ã™ã‚‹ï¼‰
+    ' æ‚Éƒtƒ@ƒCƒ‹ˆê——‚ğŒÅ’èi•ÏŠ·’†‚Ìíœ‚Å—ñ‹“‚ª•ö‚ê‚È‚¢‚æ‚¤‚É‚·‚éj
     fileCount = 0
     fileName = Dir$(fso.BuildPath(folderPath, "*.*"))
     Do While Len(fileName) > 0
@@ -116,7 +116,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folderPath As String, _
             ext = LCase$(fso.GetExtensionName(fileName))
 
             If Left$(fileName, 2) = "~$" Then
-                ' ä¸€æ™‚ãƒ•ã‚¡ã‚¤ãƒ«ã¯ç„¡è¦–
+                ' ˆêƒtƒ@ƒCƒ‹‚Í–³‹
             ElseIf ext = "xls" Then
                 foundXls = foundXls + 1
                 Call ConvertOneFile(fso, folderPath, fileName, processed, skipped, failed)
@@ -127,7 +127,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folderPath As String, _
         Next i
     End If
 
-    ' ã‚µãƒ–ãƒ•ã‚©ãƒ«ãƒ€ä¸€è¦§ã‚‚å…ˆã«å›ºå®šã—ã¦ã‹ã‚‰å†å¸°
+    ' ƒTƒuƒtƒHƒ‹ƒ_ˆê——‚àæ‚ÉŒÅ’è‚µ‚Ä‚©‚çÄ‹A
     subCount = 0
     subName = Dir$(fso.BuildPath(folderPath, "*.*"), vbDirectory)
     Do While Len(subName) > 0
@@ -178,7 +178,7 @@ Private Sub ConvertOneFile(ByVal fso As Object, ByVal folderPath As String, _
 
     If errNum <> 0 Or wb Is Nothing Then
         failed = failed + 1
-        Debug.Print "Openå¤±æ•—: " & sourcePath & " / " & errDesc
+        Debug.Print "Open¸”s: " & sourcePath & " / " & errDesc
         Exit Sub
     End If
 
@@ -189,7 +189,7 @@ Private Sub ConvertOneFile(ByVal fso As Object, ByVal folderPath As String, _
     If errNum <> 0 Then
         wb.Close SaveChanges:=False
         failed = failed + 1
-        Debug.Print "SaveAså¤±æ•—: " & sourcePath & " / " & errDesc
+        Debug.Print "SaveAs¸”s: " & sourcePath & " / " & errDesc
         On Error GoTo 0
         Exit Sub
     End If
@@ -209,9 +209,9 @@ Private Sub ConvertOneFile(ByVal fso As Object, ByVal folderPath As String, _
     On Error GoTo 0
 
     If errNum <> 0 Then
-        ' xlsm ä¿å­˜æ¸ˆã¿ã ãŒå…ƒãƒ•ã‚¡ã‚¤ãƒ«å‰Šé™¤å¤±æ•— â†’ å¤‰æ›è‡ªä½“ã¯æˆåŠŸæ‰±ã„
+        ' xlsm •Û‘¶Ï‚İ‚¾‚ªŒ³ƒtƒ@ƒCƒ‹íœ¸”s ¨ •ÏŠ·©‘Ì‚Í¬Œ÷ˆµ‚¢
         skipped = skipped + 1
-        Debug.Print "Deleteå¤±æ•—: " & sourcePath
+        Debug.Print "Delete¸”s: " & sourcePath
     End If
 
     processed = processed + 1

@@ -1,7 +1,7 @@
 Option Explicit
 
-' ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆçµ±ä¸€å‰ã®æº–å‚™ã¨ã—ã¦ã€å„ã‚·ãƒ¼ãƒˆã®è¡¨ç¤ºä½ç½®ã‚’ A1 ã«æƒãˆã‚‹ã€‚
-' ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦æ ã®å›ºå®šãŒã‚ã‚‹å ´åˆã¯ã„ã£ãŸã‚“è§£é™¤ã—ã€A1 ã¸ã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«ï¼é¸æŠã—ãŸã‚ã¨å…ƒã®å›ºå®šä½ç½®ã¸æˆ»ã™ã€‚
+' ƒtƒH[ƒ}ƒbƒg“ˆê‘O‚Ì€”õ‚Æ‚µ‚ÄAŠeƒV[ƒg‚Ì•\¦ˆÊ’u‚ğ A1 ‚É‘µ‚¦‚éB
+' ƒEƒBƒ“ƒhƒE˜g‚ÌŒÅ’è‚ª‚ ‚éê‡‚Í‚¢‚Á‚½‚ñ‰ğœ‚µAA1 ‚ÖƒXƒNƒ[ƒ‹^‘I‘ğ‚µ‚½‚ ‚ÆŒ³‚ÌŒÅ’èˆÊ’u‚Ö–ß‚·B
 
 Public Sub FocusA1FolderExcels()
     Dim rootPath As String
@@ -10,12 +10,12 @@ Public Sub FocusA1FolderExcels()
     Dim skipped As Long
     Dim failed As Long
 
-    rootPath = PickFolderPath("D:\SVN\æ—¥å¸¸ä½œæ¥­\trunk\è¨˜éŒ²\ãƒãƒ©ã‚½ãƒ³æ—¥è¨˜")
+    rootPath = PickFolderPath("D:\SVN\“úíì‹Æ\trunk\‹L˜^\ƒ}ƒ‰ƒ\ƒ““ú‹L")
     If Len(Trim$(rootPath)) = 0 Then Exit Sub
 
     Set fso = CreateObject("Scripting.FileSystemObject")
     If Not fso.FolderExists(rootPath) Then
-        MsgBox "ãƒ•ã‚©ãƒ«ãƒ€ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“: " & rootPath, vbExclamation
+        MsgBox "ƒtƒHƒ‹ƒ_‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñ: " & rootPath, vbExclamation
         Exit Sub
     End If
 
@@ -32,17 +32,17 @@ Public Sub FocusA1FolderExcels()
     GoTo CleanExit
 
 CleanFail:
-    MsgBox "ã‚¨ãƒ©ãƒ¼: " & Err.Description, vbCritical
+    MsgBox "ƒGƒ‰[: " & Err.Description, vbCritical
 
 CleanExit:
     Application.EnableEvents = True
     Application.DisplayAlerts = True
     Application.ScreenUpdating = True
-    MsgBox "å®Œäº†" & vbCrLf & _
-           "å¯¾è±¡ãƒ•ã‚©ãƒ«ãƒ€: " & rootPath & vbCrLf & _
-           "å‡¦ç†: " & processed & " ä»¶" & vbCrLf & _
-           "ã‚¹ã‚­ãƒƒãƒ—: " & skipped & " ä»¶" & vbCrLf & _
-           "å¤±æ•—: " & failed & " ä»¶", vbInformation
+    MsgBox "Š®—¹" & vbCrLf & _
+           "‘ÎÛƒtƒHƒ‹ƒ_: " & rootPath & vbCrLf & _
+           "ˆ—: " & processed & " Œ" & vbCrLf & _
+           "ƒXƒLƒbƒv: " & skipped & " Œ" & vbCrLf & _
+           "¸”s: " & failed & " Œ", vbInformation
 End Sub
 
 Private Function PickFolderPath(ByVal defaultPath As String) As String
@@ -55,7 +55,7 @@ Private Function PickFolderPath(ByVal defaultPath As String) As String
     On Error GoTo 0
 
     If Not dlg Is Nothing Then
-        dlg.Title = "A1 ãƒ•ã‚©ãƒ¼ã‚«ã‚¹ã™ã‚‹ãƒ•ã‚©ãƒ«ãƒ€ã‚’é¸æŠ"
+        dlg.Title = "A1 ƒtƒH[ƒJƒX‚·‚éƒtƒHƒ‹ƒ_‚ğ‘I‘ğ"
         dlg.AllowMultiSelect = False
         If Len(Dir$(defaultPath, vbDirectory)) > 0 Then
             dlg.InitialFileName = defaultPath
@@ -64,11 +64,11 @@ Private Function PickFolderPath(ByVal defaultPath As String) As String
             PickFolderPath = dlg.SelectedItems(1)
             Exit Function
         End If
-        ' ã‚­ãƒ£ãƒ³ã‚»ãƒ«æ™‚ã¯æ‰‹å‹•å…¥åŠ›ã¸
+        ' ƒLƒƒƒ“ƒZƒ‹‚Íè“®“ü—Í‚Ö
     End If
 
-    typed = InputBox("å‡¦ç†ã™ã‚‹ãƒ•ã‚©ãƒ«ãƒ€ã®ãƒ‘ã‚¹ã‚’å…¥åŠ›ã—ã¦ãã ã•ã„", _
-                     "A1ãƒ•ã‚©ãƒ¼ã‚«ã‚¹", _
+    typed = InputBox("ˆ—‚·‚éƒtƒHƒ‹ƒ_‚ÌƒpƒX‚ğ“ü—Í‚µ‚Ä‚­‚¾‚³‚¢", _
+                     "A1ƒtƒH[ƒJƒX", _
                      defaultPath)
     PickFolderPath = Trim$(typed)
 End Function
@@ -82,16 +82,16 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
     Dim errNum As Long
     Dim errDesc As String
 
-    ' â˜… ã“ã®ãƒ•ã‚©ãƒ«ãƒ€ç›´ä¸‹ã®ãƒ•ã‚¡ã‚¤ãƒ«ã‚’å‡¦ç†
+    ' š ‚±‚ÌƒtƒHƒ‹ƒ_’¼‰º‚Ìƒtƒ@ƒCƒ‹‚ğˆ—
     For Each fileItem In folder.Files
         ext = LCase$(fso.GetExtensionName(fileItem.Name))
         If Left$(fileItem.Name, 2) = "~$" Then
-            ' ä¸€æ™‚ãƒ•ã‚¡ã‚¤ãƒ«ã¯ç„¡è¦–
+            ' ˆêƒtƒ@ƒCƒ‹‚Í–³‹
         ElseIf ext = "xlsx" Or ext = "xlsm" Or ext = "xls" Then
-            If LCase$(fileItem.Name) = "ç®¡ç†.xlsx" Then
+            If LCase$(fileItem.Name) = "ŠÇ—.xlsx" Then
                 skipped = skipped + 1
             ElseIf IsSelfWorkbookPath(fso, fileItem.Path) Then
-                ' ãƒã‚¯ãƒ­å®Ÿè¡Œä¸­ã®è‡ªèº«ã®ãƒ–ãƒƒã‚¯ã¯å¯¾è±¡å¤–
+                ' ƒ}ƒNƒÀs’†‚Ì©g‚ÌƒuƒbƒN‚Í‘ÎÛŠO
                 skipped = skipped + 1
             Else
                 On Error Resume Next
@@ -103,7 +103,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
 
                 If errNum <> 0 Or wb Is Nothing Then
                     failed = failed + 1
-                    Debug.Print "Openå¤±æ•—: " & fileItem.Path & " / " & errDesc
+                    Debug.Print "Open¸”s: " & fileItem.Path & " / " & errDesc
                 Else
                     On Error Resume Next
                     Call FocusWorkbookToA1(wb)
@@ -112,7 +112,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
                     If errNum <> 0 Then
                         wb.Close SaveChanges:=False
                         failed = failed + 1
-                        Debug.Print "Focuså¤±æ•—: " & fileItem.Path & " / " & errDesc
+                        Debug.Print "Focus¸”s: " & fileItem.Path & " / " & errDesc
                         On Error GoTo 0
                     Else
                         wb.Close SaveChanges:=True
@@ -120,7 +120,7 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
                         On Error GoTo 0
                         If errNum <> 0 Then
                             failed = failed + 1
-                            Debug.Print "Closeå¤±æ•—: " & fileItem.Path
+                            Debug.Print "Close¸”s: " & fileItem.Path
                         Else
                             processed = processed + 1
                         End If
@@ -131,13 +131,13 @@ Private Sub ProcessFolder(ByVal fso As Object, ByVal folder As Object, _
         End If
     Next fileItem
 
-    ' ã‚µãƒ–ãƒ•ã‚©ãƒ«ãƒ€ã‚‚å†å¸°å‡¦ç†
+    ' ƒTƒuƒtƒHƒ‹ƒ_‚àÄ‹Aˆ—
     For Each subFolder In folder.subFolders
         Call ProcessFolder(fso, subFolder, processed, skipped, failed)
     Next subFolder
 End Sub
 
-' ãƒã‚¯ãƒ­å®Ÿè¡Œä¸­ã®è‡ªèº«ã®ãƒ–ãƒƒã‚¯ã‹ï¼ˆãƒ‘ã‚¹æ¯”è¼ƒã€‚æœªä¿å­˜æ™‚ã¯ Falseï¼‰
+' ƒ}ƒNƒÀs’†‚Ì©g‚ÌƒuƒbƒN‚©iƒpƒX”äŠrB–¢•Û‘¶‚Í Falsej
 Private Function IsSelfWorkbookPath(ByVal fso As Object, ByVal filePath As String) As Boolean
     Dim selfPath As String
 
@@ -154,7 +154,7 @@ Private Function IsSelfWorkbookPath(ByVal fso As Object, ByVal filePath As Strin
                                   vbTextCompare) = 0)
 End Function
 
-' ãƒ–ãƒƒã‚¯å†…ã®å…¨ãƒ¯ãƒ¼ã‚¯ã‚·ãƒ¼ãƒˆã‚’ A1 ãƒ•ã‚©ãƒ¼ã‚«ã‚¹ã—ã€å…ˆé ­ã‚·ãƒ¼ãƒˆã‚’ã‚¢ã‚¯ãƒ†ã‚£ãƒ–ã«ã™ã‚‹
+' ƒuƒbƒN“à‚Ì‘Sƒ[ƒNƒV[ƒg‚ğ A1 ƒtƒH[ƒJƒX‚µAæ“ªƒV[ƒg‚ğƒAƒNƒeƒBƒu‚É‚·‚é
 Private Sub FocusWorkbookToA1(ByVal wb As Workbook)
     Dim ws As Worksheet
     Dim firstWs As Worksheet
@@ -173,7 +173,7 @@ Private Sub FocusWorkbookToA1(ByVal wb As Workbook)
     End If
 End Sub
 
-' ã‚¦ã‚£ãƒ³ãƒ‰ã‚¦æ ã®å›ºå®šã‚’è€ƒæ…®ã—ã¦ A1 ã«ãƒ•ã‚©ãƒ¼ã‚«ã‚¹ã™ã‚‹
+' ƒEƒBƒ“ƒhƒE˜g‚ÌŒÅ’è‚ğl—¶‚µ‚Ä A1 ‚ÉƒtƒH[ƒJƒX‚·‚é
 Private Sub FocusSheetToA1(ByVal ws As Worksheet)
     Dim hadFreeze As Boolean
     Dim splitRow As Long
@@ -196,10 +196,10 @@ Private Sub FocusSheetToA1(ByVal ws As Worksheet)
         ws.Range("A1").Select
 
         If hadFreeze And (splitRow > 0 Or splitCol > 0) Then
-            ' å…ƒã®å›ºå®šä½ç½®ã‚’å¾©å…ƒï¼ˆSplitRow/SplitColumn ã¯å›ºå®šã‚»ãƒ«ã®ç›´å‰è¡Œãƒ»åˆ—ï¼‰
+            ' Œ³‚ÌŒÅ’èˆÊ’u‚ğ•œŒ³iSplitRow/SplitColumn ‚ÍŒÅ’èƒZƒ‹‚Ì’¼‘OsE—ñj
             ws.Cells(splitRow + 1, splitCol + 1).Select
             .FreezePanes = True
-            ' å›ºå®šå¾©å…ƒå¾Œã‚‚é¸æŠã¨ã‚¹ã‚¯ãƒ­ãƒ¼ãƒ«ã‚’ A1 èµ·ç‚¹ã¸æˆ»ã™
+            ' ŒÅ’è•œŒ³Œã‚à‘I‘ğ‚ÆƒXƒNƒ[ƒ‹‚ğ A1 ‹N“_‚Ö–ß‚·
             ws.Range("A1").Select
             .ScrollRow = 1
             .ScrollColumn = 1

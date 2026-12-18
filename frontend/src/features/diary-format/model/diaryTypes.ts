@@ -1,7 +1,19 @@
+/** 問題ファイルの確認位置 */
+export type DiaryTypeFileHint = {
+  path: string;
+  reason: string;
+  sheetName: string | null;
+  row: number | null;
+  column: number | null;
+  columnLabel: string | null;
+};
+
 /** タイプ洗い出しのエラー 1 件 */
 export type DiaryTypeError = {
   path: string;
   message: string;
+  /** 読めたシート名。読めないときは空 */
+  sheetNames?: string[];
 };
 
 /** フォーマットタイプ 1 件 */
@@ -18,6 +30,8 @@ export type DiaryTypeItem = {
   sequenceFormulaMissingCount: number;
   /** 連番数式が欠けているファイル */
   sequenceFormulaMissingFiles: string[];
+  /** 問題ファイルの確認位置 */
+  fileHints?: DiaryTypeFileHint[];
 };
 
 /** 基準ファイル（最新ファイル） */

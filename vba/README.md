@@ -21,6 +21,8 @@ vba/
     ConvertXlsToXlsm.bas       # .xls / .xlsx → .xlsm
   focus/
     FocusA1FolderExcels.bas    # 各シートを A1 フォーカス（フォーマット統一前の準備）
+  formula/
+    FillSequenceCountif.bas    # 連番列へ COUNTIF 式を一括設定
   organize/
     OrganizeFolderExcels.bas   # 日・月シートの整理と数式補完
 ```
@@ -40,6 +42,15 @@ vba/
 - `管理.xlsx` およびマクロ実行中の自身のブックはスキップする
 - フォーマット統一（`organize` や Java `diaryformat`）の前準備として使う
 
+### formula — `FillSequenceCountif`
+
+- 公開手続き: `FillSequenceCountif`
+- 指定フォルダ配下の Excel を再帰処理し、`連番` と `カテゴリ` のヘッダを持つシートの連番列 2 行目以降へ `=COUNTIF(F$2:F2,F2)` 形式の式を設定する（`F` はカテゴリ列、行は相対）
+- 最終行は A 列（番号）と UsedRange の大きい方で、空行も含め全行を対象にする
+- 数式または値が既にあるセルは変更しない（未設定のセルだけ式を入れる）
+- 変更があったブックだけ保存する。変更が無ければ保存せず閉じる（SVN に無用な差分を出さないため）
+- `管理.xlsx` およびマクロ実行中の自身のブックはスキップする
+
 ### organize — `OrganizeFolderExcels`
 
 - 公開手続き: `OrganizeFolderExcels`
@@ -54,7 +65,7 @@ vba/
    （または標準モジュールを新規作成し、ファイル内容を貼り付ける）
 4. マクロ一覧から公開手続きを実行する
 
-`.bas` はテキストの標準モジュールである。マクロ有効ブック（`.xlsm`）へ保存する場合は、Excel 側でマクロを有効にする必要がある。
+`.bas` はテキストの標準モジュールで、文字コードは Shift-JIS（VBE の標準）で保存する。マクロ有効ブック（`.xlsm`）へ保存する場合は、Excel 側でマクロを有効にする必要がある。
 
 ## 注意
 
