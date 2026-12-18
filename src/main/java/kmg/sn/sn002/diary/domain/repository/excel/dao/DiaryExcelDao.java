@@ -33,7 +33,7 @@ public interface DiaryExcelDao {
     List<Path> listExcelFiles(Path rootDir) throws IOException;
 
     /**
-     * Excel のシート名、先頭日シートのヘッダ、連番数式の欠落を読む。
+     * Excel のシート名、各日シートのヘッダ、全日シートの連番数式欠落を読む。
      *
      * @since 0.1.0
      *

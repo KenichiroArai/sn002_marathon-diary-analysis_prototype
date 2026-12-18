@@ -11,10 +11,12 @@ import org.springframework.stereotype.Service;
 import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
 import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeFileHintModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeErrorDto;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeFileHintDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
 import kmg.sn.sn002.diary.presentation.model.DiaryPropertiesModel;
@@ -211,9 +213,19 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
         for (final DiaryTypeGroupModel group : survey.getTypes()) {
 
+            final List<DiaryTypeFileHintDto> hints = new ArrayList<>();
+
+            for (final DiaryTypeFileHintModel hint : group.getFileHints()) {
+
+                hints.add(new DiaryTypeFileHintDto(hint.getPath(), hint.getReason(), hint.getSheetName(), hint.getRow(),
+                    hint.getColumn(), hint.getColumnLabel()));
+
+            }
+
             types.add(new DiaryTypeItemDto(group.getId(), group.getDaySheetNaming().get(), group.getHeaders(),
                 group.getFileCount(), group.getYearFrom(), group.getYearTo(), group.getExtensions(),
-                group.getSampleFiles(), group.getSequenceFormulaMissingCount(), group.getSequenceFormulaMissingFiles()));
+                group.getSampleFiles(), group.getSequenceFormulaMissingCount(), group.getSequenceFormulaMissingFiles(),
+                hints));
 
         }
 
@@ -221,7 +233,7 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
 
         for (final DiaryTypeErrorModel error : survey.getErrors()) {
 
-            errors.add(new DiaryTypeErrorDto(error.getPath(), error.getMessage()));
+            errors.add(new DiaryTypeErrorDto(error.getPath(), error.getMessage(), error.getSheetNames()));
 
         }
 

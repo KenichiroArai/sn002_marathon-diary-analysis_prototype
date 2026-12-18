@@ -394,6 +394,109 @@ public class DiaryExcelDaoImplTest {
         /* 検証の実施 */
         Assertions.assertTrue(dto.isSequenceFormulaMissing());
         Assertions.assertTrue(dto.toModel().isSequenceFormulaMissing());
+        Assertions.assertEquals("1", dto.getSequenceFormulaMissingSheetName());
+        Assertions.assertEquals(Integer.valueOf(2), dto.getSequenceFormulaMissingRow());
+        Assertions.assertEquals(Integer.valueOf(6), dto.getSequenceFormulaMissingColumn());
+        Assertions.assertEquals("1", dto.toModel().getSequenceFormulaMissingSheetName());
+        Assertions.assertEquals(Integer.valueOf(6), dto.getDaySheets().get(0).getHeaderColumns().get(5));
+
+    }
+
+    /**
+     * read のテスト - 正常系:後続日シートだけ連番が欠ける
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalLaterSheetSequenceMissing(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("seq-later.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            this.writeSequenceSheet(workbook, "1", "COUNTIF", null);
+            this.writeSequenceSheet(workbook, "2", "STRING", "動画");
+            this.writeSequenceSheet(workbook, "3", "STRING", "動画");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertTrue(dto.isSequenceFormulaMissing());
+        Assertions.assertEquals("2", dto.getSequenceFormulaMissingSheetName());
+        Assertions.assertEquals(Integer.valueOf(2), dto.getSequenceFormulaMissingRow());
+        Assertions.assertEquals(3, dto.getDaySheets().size());
+        Assertions.assertEquals(List.of("番号", "開始", "終了", "内容", "カテゴリ", "連番"),
+            dto.getDaySheets().get(1).getRawHeaders());
+
+    }
+
+    /**
+     * read のテスト - 正常系:後続日シートのヘッダも残す
+     *
+     * @since 0.1.0
+     *
+     * @param tempDir
+     *                一時ディレクトリ
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testRead_normalLaterSheetHeaders(@TempDir final Path tempDir) throws Exception {
+
+        /* 準備 */
+        final Path excel = tempDir.resolve("later-header.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final var first  = workbook.createSheet("1");
+            final var firstHeader = first.createRow(0);
+            firstHeader.createCell(0).setCellValue("番号");
+            firstHeader.createCell(1).setCellValue("開始");
+            final var second = workbook.createSheet("2");
+            final var secondHeader = second.createRow(0);
+            secondHeader.createCell(0).setCellValue("番号");
+            secondHeader.createCell(2).setCellValue("メモ");
+
+            try (OutputStream out = Files.newOutputStream(excel)) {
+
+                workbook.write(out);
+
+            }
+
+        }
+
+        final DiaryExcelDaoImpl testTarget = new DiaryExcelDaoImpl(new DiaryTypeClassifyLogic());
+
+        /* テスト対象の実行 */
+        final DiaryExcelFileDto dto = testTarget.readExcelFile(tempDir, excel);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(List.of("番号", "開始"), dto.getRawHeaders());
+        Assertions.assertEquals(2, dto.getDaySheets().size());
+        Assertions.assertEquals("2", dto.getDaySheets().get(1).getSheetName());
+        Assertions.assertEquals(List.of("番号", "メモ"), dto.getDaySheets().get(1).getRawHeaders());
+        Assertions.assertEquals(List.of(Integer.valueOf(1), Integer.valueOf(3)),
+            dto.getDaySheets().get(1).getHeaderColumns());
+        Assertions.assertEquals(2, dto.toModel().getDaySheets().size());
 
     }
 
@@ -777,59 +880,7 @@ public class DiaryExcelDaoImplTest {
 
         try (XSSFWorkbook workbook = new XSSFWorkbook()) {
 
-            final var sheet  = workbook.createSheet("1");
-            final var header = sheet.createRow(0);
-            header.createCell(0).setCellValue("番号");
-            header.createCell(1).setCellValue("開始");
-            header.createCell(2).setCellValue("終了");
-            header.createCell(3).setCellValue("内容");
-            int sequenceCol = 4;
-
-            if (withCategory) {
-
-                // カテゴリありの場合
-
-                // 連番は次の列
-                header.createCell(4).setCellValue("カテゴリ");
-                sequenceCol = 5;
-
-            }
-
-            header.createCell(sequenceCol).setCellValue("連番");
-
-            final var data = sheet.createRow(1);
-            data.createCell(0).setCellValue(1);
-            data.createCell(1).setCellValue("7:00");
-            data.createCell(2).setCellValue("8:00");
-            data.createCell(3).setCellValue("走った");
-
-            if ("COUNTIF".equals(sequenceKind)) {
-
-                // 数式の場合
-
-                // COUNTIF を入れる
-                data.createCell(sequenceCol).setCellFormula("COUNTIF(E$2:E2,E2)");
-
-            } else if ("STRING".equals(sequenceKind)) {
-
-                // 文字列の場合
-
-                // 値を入れる
-                data.createCell(sequenceCol).setCellValue(sequenceText);
-
-            } else if ("NUMERIC".equals(sequenceKind)) {
-
-                // 数値の場合
-
-                // 0 を入れる
-                data.createCell(sequenceCol).setCellValue(0);
-
-            } else {
-
-                // 空の場合
-
-                // セルを作らない
-            }
+            this.writeSequenceSheet(workbook, "1", sequenceKind, sequenceText, withCategory);
 
             try (OutputStream out = Files.newOutputStream(path)) {
 
@@ -837,6 +888,102 @@ public class DiaryExcelDaoImplTest {
 
             }
 
+        }
+
+    }
+
+    /**
+     * 連番判定用の日シートを書く。カテゴリ列あり。
+     *
+     * @since 0.1.0
+     *
+     * @param workbook
+     *                       ブック
+     * @param sheetName
+     *                       シート名
+     * @param sequenceKind
+     *                       連番セルの種類
+     * @param sequenceText
+     *                       STRING のときの値
+     */
+    private void writeSequenceSheet(final XSSFWorkbook workbook, final String sheetName, final String sequenceKind,
+        final String sequenceText) {
+
+        this.writeSequenceSheet(workbook, sheetName, sequenceKind, sequenceText, true);
+
+    }
+
+    /**
+     * 連番判定用の日シートを書く。
+     *
+     * @since 0.1.0
+     *
+     * @param workbook
+     *                       ブック
+     * @param sheetName
+     *                       シート名
+     * @param sequenceKind
+     *                       連番セルの種類
+     * @param sequenceText
+     *                       STRING のときの値
+     * @param withCategory
+     *                       カテゴリ列を書くか
+     */
+    private void writeSequenceSheet(final XSSFWorkbook workbook, final String sheetName, final String sequenceKind,
+        final String sequenceText, final boolean withCategory) {
+
+        final var sheet  = workbook.createSheet(sheetName);
+        final var header = sheet.createRow(0);
+        header.createCell(0).setCellValue("番号");
+        header.createCell(1).setCellValue("開始");
+        header.createCell(2).setCellValue("終了");
+        header.createCell(3).setCellValue("内容");
+        int sequenceCol = 4;
+
+        if (withCategory) {
+
+            // カテゴリありの場合
+
+            // 連番は次の列
+            header.createCell(4).setCellValue("カテゴリ");
+            sequenceCol = 5;
+
+        }
+
+        header.createCell(sequenceCol).setCellValue("連番");
+
+        final var data = sheet.createRow(1);
+        data.createCell(0).setCellValue(1);
+        data.createCell(1).setCellValue("7:00");
+        data.createCell(2).setCellValue("8:00");
+        data.createCell(3).setCellValue("走った");
+
+        if ("COUNTIF".equals(sequenceKind)) {
+
+            // 数式の場合
+
+            // COUNTIF を入れる
+            data.createCell(sequenceCol).setCellFormula("COUNTIF(E$2:E2,E2)");
+
+        } else if ("STRING".equals(sequenceKind)) {
+
+            // 文字列の場合
+
+            // 値を入れる
+            data.createCell(sequenceCol).setCellValue(sequenceText);
+
+        } else if ("NUMERIC".equals(sequenceKind)) {
+
+            // 数値の場合
+
+            // 0 を入れる
+            data.createCell(sequenceCol).setCellValue(0);
+
+        } else {
+
+            // 空の場合
+
+            // セルを作らない
         }
 
     }

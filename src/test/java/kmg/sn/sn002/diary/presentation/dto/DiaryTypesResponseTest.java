@@ -7,9 +7,12 @@ import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import kmg.sn.sn002.diary.application.model.DiaryExcelDaySheetModel;
 import kmg.sn.sn002.diary.application.model.DiaryExcelFileModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeFileHintModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeFileSnapshotModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
 import kmg.sn.sn002.diary.application.types.DaySheetNamingTypes;
@@ -65,6 +68,18 @@ public class DiaryTypesResponseTest {
         /* 検証の実施 */
         Assertions.assertEquals("msg", error.getMessage());
         Assertions.assertEquals("e.xlsx", error.getPath());
+        Assertions.assertTrue(error.getSheetNames().isEmpty());
+        Assertions.assertTrue(item.getFileHints().isEmpty());
+        final DiaryTypeFileHintDto hint = new DiaryTypeFileHintDto("a.xlsx", "ヘッダが基準と違う", "1", Integer.valueOf(1),
+            Integer.valueOf(2), "開始");
+        Assertions.assertEquals("a.xlsx", hint.getPath());
+        Assertions.assertEquals("ヘッダが基準と違う", hint.getReason());
+        Assertions.assertEquals("1", hint.getSheetName());
+        Assertions.assertEquals(Integer.valueOf(1), hint.getRow());
+        Assertions.assertEquals(Integer.valueOf(2), hint.getColumn());
+        Assertions.assertEquals("開始", hint.getColumnLabel());
+        final DiaryTypeErrorDto namedError = new DiaryTypeErrorDto("e.xlsx", "msg", List.of("7月"));
+        Assertions.assertEquals(List.of("7月"), namedError.getSheetNames());
         Assertions.assertEquals("T1", item.getId());
         Assertions.assertEquals("Number", item.getDaySheetNaming());
         Assertions.assertEquals(List.of("番号"), item.getHeaders());
@@ -94,6 +109,39 @@ public class DiaryTypesResponseTest {
         Assertions.assertEquals(List.of(), item.getSequenceFormulaMissingFiles());
         Assertions.assertEquals(0, group.getSequenceFormulaMissingCount());
         Assertions.assertEquals(List.of(), group.getSequenceFormulaMissingFiles());
+        Assertions.assertTrue(group.getFileHints().isEmpty());
+        Assertions.assertTrue(fileModel.getDaySheets().isEmpty());
+        Assertions.assertNull(fileModel.getSequenceFormulaMissingSheetName());
+        Assertions.assertNull(fileModel.getSequenceFormulaMissingRow());
+        Assertions.assertNull(fileModel.getSequenceFormulaMissingColumn());
+        final DiaryTypeFileHintModel hintModel = new DiaryTypeFileHintModel("a.xlsx", "連番の数式が無い", "1",
+            Integer.valueOf(2), Integer.valueOf(6), "連番");
+        Assertions.assertEquals("a.xlsx", hintModel.getPath());
+        Assertions.assertEquals("連番の数式が無い", hintModel.getReason());
+        Assertions.assertEquals("1", hintModel.getSheetName());
+        Assertions.assertEquals(Integer.valueOf(2), hintModel.getRow());
+        Assertions.assertEquals(Integer.valueOf(6), hintModel.getColumn());
+        Assertions.assertEquals("連番", hintModel.getColumnLabel());
+        final DiaryTypeGroupModel hinted = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER, List.of("番号"), 1,
+            2010, 2011, Map.of("xlsx", 1), List.of("a.xlsx"), 1, List.of("a.xlsx"), List.of(hintModel));
+        Assertions.assertEquals(1, hinted.getFileHints().size());
+        final DiaryExcelDaySheetModel daySheet = new DiaryExcelDaySheetModel("1", List.of("番号"),
+            List.of(Integer.valueOf(1)));
+        Assertions.assertEquals("1", daySheet.getSheetName());
+        Assertions.assertEquals(List.of("番号"), daySheet.getRawHeaders());
+        Assertions.assertEquals(List.of(Integer.valueOf(1)), daySheet.getHeaderColumns());
+        final DiaryTypeFileSnapshotModel snapshot = new DiaryTypeFileSnapshotModel("a.xlsx", List.of("1"),
+            List.of(daySheet), DaySheetNamingTypes.NUMBER, true, "1", Integer.valueOf(2), Integer.valueOf(6));
+        Assertions.assertEquals("a.xlsx", snapshot.getRelativePath());
+        Assertions.assertEquals(List.of("1"), snapshot.getSheetNames());
+        Assertions.assertEquals(1, snapshot.getDaySheets().size());
+        Assertions.assertEquals(DaySheetNamingTypes.NUMBER, snapshot.getNaming());
+        Assertions.assertTrue(snapshot.isSequenceFormulaMissing());
+        Assertions.assertEquals("1", snapshot.getSequenceFormulaMissingSheetName());
+        Assertions.assertEquals(Integer.valueOf(2), snapshot.getSequenceFormulaMissingRow());
+        Assertions.assertEquals(Integer.valueOf(6), snapshot.getSequenceFormulaMissingColumn());
+        final DiaryTypeErrorModel namedErrorModel = new DiaryTypeErrorModel("e.xlsx", "msg", List.of("7月"));
+        Assertions.assertEquals(List.of("7月"), namedErrorModel.getSheetNames());
 
         final DiaryTypeItemDto missingItem = new DiaryTypeItemDto("T1", "Number", List.of("番号"), 1, 2010, 2011,
             Map.of("xlsx", 1), List.of("a.xlsx"), 1, List.of("a.xlsx"));

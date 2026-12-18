@@ -11,6 +11,7 @@ import org.mockito.Mockito;
 import kmg.sn.sn002.diary.application.logic.DiaryTypeSurveyLogic;
 import kmg.sn.sn002.diary.application.model.DiaryTypeBaselineModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeErrorModel;
+import kmg.sn.sn002.diary.application.model.DiaryTypeFileHintModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeSurveyModel;
 import kmg.sn.sn002.diary.application.types.DaySheetNamingTypes;
@@ -82,11 +83,14 @@ public class DiaryTypeServiceImplTest {
         final Path                   root       = Path.of("D:/diary");
         final DiaryPropertiesModel   properties = new DiaryPropertiesModel(root.toString(), 0);
         final DiaryTypeSurveyLogic   logic      = Mockito.mock(DiaryTypeSurveyLogic.class);
+        final DiaryTypeFileHintModel hint       = new DiaryTypeFileHintModel("a.xlsx", "連番の数式が無い", "1",
+            Integer.valueOf(2), Integer.valueOf(6), "連番");
         final DiaryTypeGroupModel    group      = new DiaryTypeGroupModel("T1", DaySheetNamingTypes.NUMBER,
-            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1), List.of("a.xlsx"), 1, List.of("a.xlsx"));
+            List.of("番号", "開始"), 1, 2011, 2011, Map.of("xlsx", 1), List.of("a.xlsx"), 1, List.of("a.xlsx"),
+            List.of(hint));
         final DiaryTypeBaselineModel baseline   = new DiaryTypeBaselineModel("2011年/a.xlsx", 2011, "T1");
         final DiaryTypeSurveyModel   survey     = new DiaryTypeSurveyModel(root.toString(), 1, List.of(group),
-            List.of(new DiaryTypeErrorModel("b.xlsx", "e")), baseline);
+            List.of(new DiaryTypeErrorModel("b.xlsx", "e", List.of("7月"))), baseline);
         Mockito.when(logic.survey(org.mockito.ArgumentMatchers.eq(root), org.mockito.ArgumentMatchers.anyInt())).thenReturn(survey);
 
         final DiaryTypeServiceImpl testTarget = new DiaryTypeServiceImpl(properties, logic);
@@ -104,6 +108,9 @@ public class DiaryTypeServiceImplTest {
         Assertions.assertEquals(1, testResult.getTypes().get(0).getSequenceFormulaMissingCount());
         Assertions.assertEquals(List.of("a.xlsx"), testResult.getTypes().get(0).getSequenceFormulaMissingFiles());
         Assertions.assertEquals("b.xlsx", testResult.getErrors().get(0).getPath());
+        Assertions.assertEquals(List.of("7月"), testResult.getErrors().get(0).getSheetNames());
+        Assertions.assertEquals("連番の数式が無い", testResult.getTypes().get(0).getFileHints().get(0).getReason());
+        Assertions.assertEquals(Integer.valueOf(6), testResult.getTypes().get(0).getFileHints().get(0).getColumn());
         Assertions.assertNotNull(testResult.getBaseline());
         Assertions.assertEquals("2011年/a.xlsx", testResult.getBaseline().getPath());
         Assertions.assertEquals(Integer.valueOf(2011), testResult.getBaseline().getYear());

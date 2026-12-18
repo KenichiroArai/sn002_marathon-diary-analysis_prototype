@@ -90,6 +90,13 @@ public class DiaryTypeGroupModel {
     private final List<String> sequenceFormulaMissingFiles;
 
     /**
+     * 問題ファイルの確認位置
+     *
+     * @since 0.1.0
+     */
+    private final List<DiaryTypeFileHintModel> fileHints;
+
+    /**
      * コンストラクタ。連番数式の欠落は無しとする。
      *
      * @since 0.1.0
@@ -115,7 +122,8 @@ public class DiaryTypeGroupModel {
         final int fileCount, final Integer yearFrom, final Integer yearTo, final Map<String, Integer> extensions,
         final List<String> sampleFiles) {
 
-        this(id, daySheetNaming, headers, fileCount, yearFrom, yearTo, extensions, sampleFiles, 0, List.of());
+        this(id, daySheetNaming, headers, fileCount, yearFrom, yearTo, extensions, sampleFiles, 0, List.of(),
+            List.of());
 
     }
 
@@ -150,6 +158,44 @@ public class DiaryTypeGroupModel {
         final List<String> sampleFiles, final int sequenceFormulaMissingCount,
         final List<String> sequenceFormulaMissingFiles) {
 
+        this(id, daySheetNaming, headers, fileCount, yearFrom, yearTo, extensions, sampleFiles,
+            sequenceFormulaMissingCount, sequenceFormulaMissingFiles, List.of());
+
+    }
+
+    /**
+     * コンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param id
+     *                                          タイプ ID
+     * @param daySheetNaming
+     *                                          日シート名パターン
+     * @param headers
+     *                                          ヘッダ列
+     * @param fileCount
+     *                                          ファイル数
+     * @param yearFrom
+     *                                          年の最小
+     * @param yearTo
+     *                                          年の最大
+     * @param extensions
+     *                                          拡張子別件数
+     * @param sampleFiles
+     *                                          サンプルファイル
+     * @param sequenceFormulaMissingCount
+     *                                          連番数式が欠けているファイル数
+     * @param sequenceFormulaMissingFiles
+     *                                          連番数式が欠けているファイル
+     * @param fileHints
+     *                                          問題ファイルの確認位置
+     */
+    public DiaryTypeGroupModel(final String id, final DaySheetNamingTypes daySheetNaming, final List<String> headers,
+        final int fileCount, final Integer yearFrom, final Integer yearTo, final Map<String, Integer> extensions,
+        final List<String> sampleFiles, final int sequenceFormulaMissingCount,
+        final List<String> sequenceFormulaMissingFiles, final List<DiaryTypeFileHintModel> fileHints) {
+
         this.id = id;
         this.daySheetNaming = daySheetNaming;
         this.headers = new ArrayList<>(headers);
@@ -160,6 +206,7 @@ public class DiaryTypeGroupModel {
         this.sampleFiles = new ArrayList<>(sampleFiles);
         this.sequenceFormulaMissingCount = sequenceFormulaMissingCount;
         this.sequenceFormulaMissingFiles = new ArrayList<>(sequenceFormulaMissingFiles);
+        this.fileHints = new ArrayList<>(fileHints);
 
     }
 
@@ -187,6 +234,20 @@ public class DiaryTypeGroupModel {
     public Map<String, Integer> getExtensions() {
 
         final Map<String, Integer> result = Collections.unmodifiableMap(this.extensions);
+        return result;
+
+    }
+
+    /**
+     * 問題ファイルの確認位置を返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 確認位置
+     */
+    public List<DiaryTypeFileHintModel> getFileHints() {
+
+        final List<DiaryTypeFileHintModel> result = Collections.unmodifiableList(this.fileHints);
         return result;
 
     }

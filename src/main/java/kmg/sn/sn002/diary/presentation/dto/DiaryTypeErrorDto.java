@@ -1,5 +1,9 @@
 package kmg.sn.sn002.diary.presentation.dto;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * タイプ洗い出しのエラー 1 件
  *
@@ -26,7 +30,14 @@ public class DiaryTypeErrorDto {
     private final String message;
 
     /**
-     * コンストラクタ
+     * 読めたシート名。読めないときは空
+     *
+     * @since 0.1.0
+     */
+    private final List<String> sheetNames;
+
+    /**
+     * コンストラクタ。シート名は空とする。
      *
      * @since 0.1.0
      *
@@ -37,8 +48,27 @@ public class DiaryTypeErrorDto {
      */
     public DiaryTypeErrorDto(final String path, final String message) {
 
+        this(path, message, List.of());
+
+    }
+
+    /**
+     * コンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param path
+     *                   相対パス
+     * @param message
+     *                   メッセージ
+     * @param sheetNames
+     *                   読めたシート名
+     */
+    public DiaryTypeErrorDto(final String path, final String message, final List<String> sheetNames) {
+
         this.path = path;
         this.message = message;
+        this.sheetNames = new ArrayList<>(sheetNames);
 
     }
 
@@ -66,6 +96,20 @@ public class DiaryTypeErrorDto {
     public String getPath() {
 
         final String result = this.path;
+        return result;
+
+    }
+
+    /**
+     * シート名を返す。
+     *
+     * @since 0.1.0
+     *
+     * @return シート名
+     */
+    public List<String> getSheetNames() {
+
+        final List<String> result = Collections.unmodifiableList(this.sheetNames);
         return result;
 
     }

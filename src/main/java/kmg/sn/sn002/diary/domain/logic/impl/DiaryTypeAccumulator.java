@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import kmg.sn.sn002.diary.application.model.DiaryTypeFileSnapshotModel;
 import kmg.sn.sn002.diary.application.model.DiaryTypeGroupModel;
 import kmg.sn.sn002.diary.application.types.DaySheetNamingTypes;
 
@@ -83,6 +84,13 @@ public class DiaryTypeAccumulator {
     private final List<String> sequenceFormulaMissingFiles;
 
     /**
+     * 確認位置組み立て用の控え
+     *
+     * @since 0.1.0
+     */
+    private final List<DiaryTypeFileSnapshotModel> snapshots;
+
+    /**
      * コンストラクタ
      *
      * @since 0.1.0
@@ -103,6 +111,7 @@ public class DiaryTypeAccumulator {
         this.sampleFiles = new ArrayList<>();
         this.sequenceFormulaMissingCount = 0;
         this.sequenceFormulaMissingFiles = new ArrayList<>();
+        this.snapshots = new ArrayList<>();
 
     }
 
@@ -119,9 +128,11 @@ public class DiaryTypeAccumulator {
      *                                  年
      * @param sequenceFormulaMissing
      *                                  連番数式が欠けているか
+     * @param snapshot
+     *                                  確認位置組み立て用の控え
      */
     public void add(final String relativePath, final String extension, final Integer year,
-        final boolean sequenceFormulaMissing) {
+        final boolean sequenceFormulaMissing, final DiaryTypeFileSnapshotModel snapshot) {
 
         this.fileCount++;
 
@@ -145,6 +156,7 @@ public class DiaryTypeAccumulator {
 
         // 所属ファイル一覧に加える
         this.sampleFiles.add(relativePath);
+        this.snapshots.add(snapshot);
 
         /* 連番数式が欠けているか */
         if (sequenceFormulaMissing) {
@@ -181,6 +193,20 @@ public class DiaryTypeAccumulator {
             }
 
         }
+
+    }
+
+    /**
+     * 確認位置組み立て用の控えを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 控え
+     */
+    public List<DiaryTypeFileSnapshotModel> getSnapshots() {
+
+        final List<DiaryTypeFileSnapshotModel> result = this.snapshots;
+        return result;
 
     }
 

@@ -22,6 +22,7 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Repository;
 
 import kmg.core.infrastructure.type.KmgString;
+import kmg.sn.sn002.diary.domain.dto.DiaryExcelDaySheetDto;
 import kmg.sn.sn002.diary.domain.dto.DiaryExcelFileDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diary.domain.repository.excel.dao.DiaryExcelDao;
@@ -195,8 +196,12 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
             }
 
-            /* 先頭の日シートを探す */
-            Sheet daySheet = null;
+            final List<DiaryExcelDaySheetDto> daySheets                      = new ArrayList<>();
+            List<String>                      rawHeaders                     = List.of();
+            boolean                           sequenceFormulaMissing         = false;
+            String                            sequenceFormulaMissingSheetName = null;
+            Integer                           sequenceFormulaMissingRow      = null;
+            Integer                           sequenceFormulaMissingColumn   = null;
 
             for (int i = 0; i < sheetCount; i++) {
 
@@ -207,37 +212,51 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
                     // 日シートの場合
 
-                    // 先頭として使う
-                    daySheet = workbook.getSheetAt(i);
-                    break;
+                    // ヘッダと連番を読む
+                    final Sheet                   daySheet      = workbook.getSheetAt(i);
+                    final List<String>            sheetHeaders  = new ArrayList<>();
+                    final List<Integer>           headerColumns = new ArrayList<>();
+                    this.readFirstRowLabels(daySheet, sheetHeaders, headerColumns);
+                    daySheets.add(new DiaryExcelDaySheetDto(name, sheetHeaders, headerColumns));
+
+                    if (daySheets.size() == 1) {
+
+                        // 先頭日シートの場合
+
+                        // 分類用ヘッダとして残す
+                        rawHeaders = sheetHeaders;
+
+                    }
+
+                    /* まだ連番欠落を見つけていないか */
+                    if (!sequenceFormulaMissing) {
+
+                        // 未検出の場合
+
+                        // この日シートを見る
+                        final Integer[] missingCell = this.findSequenceMissingCell(daySheet);
+
+                        if (missingCell != null) {
+
+                            // 欠落がある場合
+
+                            // 最初の位置を残す
+                            sequenceFormulaMissing = true;
+                            sequenceFormulaMissingSheetName = name;
+                            sequenceFormulaMissingRow = missingCell[0];
+                            sequenceFormulaMissingColumn = missingCell[1];
+
+                        }
+
+                    }
 
                 }
 
             }
 
-            final List<String> rawHeaders;
-            final boolean      sequenceFormulaMissing;
-
-            if (daySheet == null) {
-
-                // 日シートが無い場合
-
-                // ヘッダは空
-                rawHeaders = List.of();
-                sequenceFormulaMissing = false;
-
-            } else {
-
-                // 日シートがある場合
-
-                // 1 行目と連番数式を読む
-                rawHeaders = this.readFirstRowLabels(daySheet);
-                sequenceFormulaMissing = this.hasSequenceFormulaMissing(daySheet);
-
-            }
-
             result = new DiaryExcelFileDto(file, relativePath, extension, sheetNames, rawHeaders,
-                sequenceFormulaMissing);
+                sequenceFormulaMissing, daySheets, sequenceFormulaMissingSheetName, sequenceFormulaMissingRow,
+                sequenceFormulaMissingColumn);
 
         }
 
@@ -251,13 +270,14 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
      * @since 0.1.0
      *
      * @param sheet
-     *              シート
-     *
-     * @return セル文字列一覧
+     *                  シート
+     * @param labels
+     *                  読み取ったヘッダ
+     * @param columns
+     *                  ヘッダと同じ並びの Excel 列番号（1 始まり）
      */
-    private List<String> readFirstRowLabels(final Sheet sheet) {
+    private void readFirstRowLabels(final Sheet sheet, final List<String> labels, final List<Integer> columns) {
 
-        final List<String>  result        = new ArrayList<>();
         final DataFormatter dataFormatter = new DataFormatter();
         final Row           row           = sheet.getRow(0);
 
@@ -265,8 +285,8 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
             // 行が無い場合
 
-            // 空
-            return result;
+            // 空のまま
+            return;
 
         }
 
@@ -326,16 +346,15 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
             }
 
-            result.add(text);
+            labels.add(text);
+            columns.add(Integer.valueOf(i + 1));
 
         }
-
-        return result;
 
     }
 
     /**
-     * 先頭日シートで、日記データ行の連番が数式かを判定する。
+     * 日シートで、最初に連番が数式でない日記データ行を探す。
      * <p>
      * ヘッダに {@code 連番} と {@code カテゴリ} があるときだけ見る。数式ヘッダ列は対象外とする。
      * </p>
@@ -343,13 +362,13 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
      * @since 0.1.0
      *
      * @param sheet
-     *              先頭日シート
+     *              日シート
      *
-     * @return 欠落があるなら true
+     * @return Excel の行番号・列番号（1 始まり）。欠落が無いときは null
      */
-    private boolean hasSequenceFormulaMissing(final Sheet sheet) {
+    private Integer[] findSequenceMissingCell(final Sheet sheet) {
 
-        boolean                    result      = false;
+        final Integer[]            result;
         final Map<String, Integer> columns     = this.buildHeaderColumnMap(sheet.getRow(0));
         final Integer              sequenceCol = columns.get(DiaryExcelDaoImpl.LABEL_SEQUENCE);
         final Integer              categoryCol = columns.get(DiaryExcelDaoImpl.LABEL_CATEGORY);
@@ -360,6 +379,7 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
             // 揃っていない場合
 
             // 判定しない
+            result = null;
             return result;
 
         }
@@ -388,14 +408,17 @@ public class DiaryExcelDaoImpl implements DiaryExcelDao {
 
                 // 数式ではない場合
 
-                // 欠落として返す
-                result = true;
+                // 欠落位置を返す
+                result = new Integer[] {
+                    Integer.valueOf(rowIndex + 1), Integer.valueOf(sequenceCol.intValue() + 1)
+                };
                 return result;
 
             }
 
         }
 
+        result = null;
         return result;
 
     }

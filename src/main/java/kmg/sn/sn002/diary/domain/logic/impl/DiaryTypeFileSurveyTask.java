@@ -101,7 +101,8 @@ public class DiaryTypeFileSurveyTask implements Callable<DiaryTypeFileSurveyOutc
                 // 日シートが無い場合
 
                 // エラーとして返す
-                outcome = new DiaryTypeFileSurveyOutcome(model.getRelativePath(), "日シートがありません"); //$NON-NLS-1$
+                outcome = new DiaryTypeFileSurveyOutcome(model.getRelativePath(), "日シートがありません",
+                    model.getSheetNames()); //$NON-NLS-1$
 
             } else {
 
@@ -112,7 +113,9 @@ public class DiaryTypeFileSurveyTask implements Callable<DiaryTypeFileSurveyOutc
                 final String       fingerprint = this.classifyLogic.createFingerprint(headers, naming);
                 final Integer      year        = this.classifyLogic.extractYear(model.getRelativePath());
                 outcome = new DiaryTypeFileSurveyOutcome(model.getRelativePath(), model.getExtension(), headers, naming,
-                    fingerprint, year, model.isSequenceFormulaMissing());
+                    fingerprint, year, model.isSequenceFormulaMissing(), model.getSheetNames(), model.getDaySheets(),
+                    model.getSequenceFormulaMissingSheetName(), model.getSequenceFormulaMissingRow(),
+                    model.getSequenceFormulaMissingColumn());
 
             }
 

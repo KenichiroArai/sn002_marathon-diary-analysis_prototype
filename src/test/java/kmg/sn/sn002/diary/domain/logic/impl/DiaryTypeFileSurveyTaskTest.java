@@ -66,6 +66,8 @@ public class DiaryTypeFileSurveyTaskTest {
         Assertions.assertEquals(DaySheetNamingTypes.NUMBER, testResult.getNaming());
         Assertions.assertEquals(Integer.valueOf(2010), testResult.getYear());
         Assertions.assertTrue(testResult.isSequenceFormulaMissing());
+        Assertions.assertEquals(List.of("1"), testResult.getSheetNames());
+        Assertions.assertTrue(testResult.getDaySheets().isEmpty());
 
     }
 
@@ -96,6 +98,7 @@ public class DiaryTypeFileSurveyTaskTest {
         /* 検証の実施 */
         Assertions.assertFalse(testResult.isSuccess());
         Assertions.assertEquals("日シートがありません", testResult.getErrorMessage());
+        Assertions.assertEquals(List.of("リスト"), testResult.getSheetNames());
 
     }
 
