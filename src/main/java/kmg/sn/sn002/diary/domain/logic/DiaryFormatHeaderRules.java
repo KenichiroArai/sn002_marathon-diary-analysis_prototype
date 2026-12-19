@@ -16,6 +16,7 @@ import kmg.core.infrastructure.type.KmgString;
  *
  * @version 0.1.0
  */
+@SuppressWarnings("static-method")
 @Component
 public class DiaryFormatHeaderRules {
 
@@ -68,13 +69,6 @@ public class DiaryFormatHeaderRules {
      * @since 0.1.0
      */
     private static final Pattern SHEET_DAI_NUMBER_DAY = Pattern.compile("^第([0-9]+)日$"); //$NON-NLS-1$
-
-    /**
-     * 数字だけのシート名
-     *
-     * @since 0.1.0
-     */
-    private static final Pattern SHEET_NUMBER_ONLY = Pattern.compile("^[0-9]+$"); //$NON-NLS-1$
 
     /**
      * デフォルトコンストラクタ
@@ -286,9 +280,6 @@ public class DiaryFormatHeaderRules {
             return result;
 
         }
-
-        /* 数字だけか */
-        final boolean numberOnly = DiaryFormatHeaderRules.SHEET_NUMBER_ONLY.matcher(trimmed).matches();
 
         // そのまま（リネーム不要）
         result = null;

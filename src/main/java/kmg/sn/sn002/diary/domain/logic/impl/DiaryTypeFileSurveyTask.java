@@ -85,8 +85,8 @@ public class DiaryTypeFileSurveyTask implements Callable<DiaryTypeFileSurveyOutc
     public DiaryTypeFileSurveyOutcome call() {
 
         final DiaryTypeFileSurveyOutcome result;
-        final String                     relativeFallback
-            = this.rootDir.relativize(this.file).toString().replace('\\', '/');
+        final String                     relativeFallback = this.rootDir.relativize(this.file).toString().replace('\\',
+            '/');
         DiaryTypeFileSurveyOutcome       outcome;
 
         try {
@@ -101,8 +101,8 @@ public class DiaryTypeFileSurveyTask implements Callable<DiaryTypeFileSurveyOutc
                 // 日シートが無い場合
 
                 // エラーとして返す
-                outcome = new DiaryTypeFileSurveyOutcome(model.getRelativePath(), "日シートがありません",
-                    model.getSheetNames()); //$NON-NLS-1$
+                outcome = new DiaryTypeFileSurveyOutcome(model.getRelativePath(), "日シートがありません", //$NON-NLS-1$
+                    model.getSheetNames());
 
             } else {
 

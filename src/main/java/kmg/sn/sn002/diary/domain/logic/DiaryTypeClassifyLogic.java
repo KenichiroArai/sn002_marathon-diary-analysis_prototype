@@ -23,6 +23,7 @@ import kmg.sn.sn002.diary.domain.types.DiarySheetPatternTypes;
  *
  * @version 0.1.0
  */
+@SuppressWarnings("static-method")
 @Component
 public class DiaryTypeClassifyLogic {
 
@@ -52,8 +53,8 @@ public class DiaryTypeClassifyLogic {
      *
      * @since 0.1.0
      */
-    private static final Pattern IFERROR_SUM_FORMULA = Pattern
-        .compile("^IFERROR\\s*\\(\\s*SUM\\s*\\([^)]*\\)\\s*,.*\\)$", Pattern.CASE_INSENSITIVE); //$NON-NLS-1$
+    private static final Pattern IFERROR_SUM_FORMULA
+        = Pattern.compile("^IFERROR\\s*\\(\\s*SUM\\s*\\([^)]*\\)\\s*,.*\\)$", Pattern.CASE_INSENSITIVE); //$NON-NLS-1$
 
     /**
      * 合計時間隣の数式ヘッダ（正規化後）
@@ -374,8 +375,8 @@ public class DiaryTypeClassifyLogic {
                 final String  prefix    = DiaryFileNameTypes.DIARY_FILE_PREFIX.getFileName();
                 final boolean hasPrefix = fileName.startsWith(prefix);
                 final String  lower     = fileName.toLowerCase(Locale.ROOT);
-                final boolean xlsx      = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSX.getFileName());
-                final boolean xlsm      = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSM.getFileName());
+                final boolean xlsx      = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSX.getFileName()); //$NON-NLS-1$
+                final boolean xlsm      = lower.endsWith("." + DiaryFileNameTypes.EXT_XLSM.getFileName()); //$NON-NLS-1$
                 result = hasPrefix && (xlsx || xlsm);
 
             }

@@ -37,7 +37,7 @@ public class DiaryTypeFileSurveyTaskTest {
     }
 
     /**
-     * call のテスト - 正常系:成功
+     * call のテスト - 異常系:メッセージ無し例外
      *
      * @since 0.1.0
      *
@@ -45,14 +45,13 @@ public class DiaryTypeFileSurveyTaskTest {
      *                   失敗
      */
     @Test
-    public void testCall_normalSuccess() throws Exception {
+    public void testCall_errorNullMessage() throws Exception {
 
         /* 準備 */
         final Path          root = Path.of("D:/diary");
-        final Path          file = root.resolve("2010年/a.xlsx");
+        final Path          file = root.resolve("a.xlsx");
         final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
-        Mockito.when(dao.readExcelFile(root, file)).thenReturn(
-            new DiaryExcelFileDto(file, "2010年/a.xlsx", "xlsx", List.of("1"), List.of("番号", "開始"), true));
+        Mockito.when(dao.readExcelFile(root, file)).thenThrow(new RuntimeException());
 
         final DiaryTypeFileSurveyTask testTarget
             = new DiaryTypeFileSurveyTask(dao, new DiaryTypeClassifyLogic(), root, file);
@@ -61,13 +60,8 @@ public class DiaryTypeFileSurveyTaskTest {
         final DiaryTypeFileSurveyOutcome testResult = testTarget.call();
 
         /* 検証の実施 */
-        Assertions.assertTrue(testResult.isSuccess());
-        Assertions.assertEquals("2010年/a.xlsx", testResult.getRelativePath());
-        Assertions.assertEquals(DaySheetNamingTypes.NUMBER, testResult.getNaming());
-        Assertions.assertEquals(Integer.valueOf(2010), testResult.getYear());
-        Assertions.assertTrue(testResult.isSequenceFormulaMissing());
-        Assertions.assertEquals(List.of("1"), testResult.getSheetNames());
-        Assertions.assertTrue(testResult.getDaySheets().isEmpty());
+        Assertions.assertFalse(testResult.isSuccess());
+        Assertions.assertEquals("RuntimeException", testResult.getErrorMessage());
 
     }
 
@@ -103,7 +97,7 @@ public class DiaryTypeFileSurveyTaskTest {
     }
 
     /**
-     * call のテスト - 異常系:メッセージ無し例外
+     * call のテスト - 正常系:成功
      *
      * @since 0.1.0
      *
@@ -111,13 +105,14 @@ public class DiaryTypeFileSurveyTaskTest {
      *                   失敗
      */
     @Test
-    public void testCall_errorNullMessage() throws Exception {
+    public void testCall_normalSuccess() throws Exception {
 
         /* 準備 */
         final Path          root = Path.of("D:/diary");
-        final Path          file = root.resolve("a.xlsx");
+        final Path          file = root.resolve("2010年/a.xlsx");
         final DiaryExcelDao dao  = Mockito.mock(DiaryExcelDao.class);
-        Mockito.when(dao.readExcelFile(root, file)).thenThrow(new RuntimeException());
+        Mockito.when(dao.readExcelFile(root, file))
+            .thenReturn(new DiaryExcelFileDto(file, "2010年/a.xlsx", "xlsx", List.of("1"), List.of("番号", "開始"), true));
 
         final DiaryTypeFileSurveyTask testTarget
             = new DiaryTypeFileSurveyTask(dao, new DiaryTypeClassifyLogic(), root, file);
@@ -126,8 +121,13 @@ public class DiaryTypeFileSurveyTaskTest {
         final DiaryTypeFileSurveyOutcome testResult = testTarget.call();
 
         /* 検証の実施 */
-        Assertions.assertFalse(testResult.isSuccess());
-        Assertions.assertEquals("RuntimeException", testResult.getErrorMessage());
+        Assertions.assertTrue(testResult.isSuccess());
+        Assertions.assertEquals("2010年/a.xlsx", testResult.getRelativePath());
+        Assertions.assertEquals(DaySheetNamingTypes.NUMBER, testResult.getNaming());
+        Assertions.assertEquals(Integer.valueOf(2010), testResult.getYear());
+        Assertions.assertTrue(testResult.isSequenceFormulaMissing());
+        Assertions.assertEquals(List.of("1"), testResult.getSheetNames());
+        Assertions.assertTrue(testResult.getDaySheets().isEmpty());
 
     }
 

@@ -51,8 +51,7 @@ public class DiaryFormatController {
      * @param diaryFormatService
      *                           フォーマット揃えサービス
      */
-    public DiaryFormatController(final DiaryTypeService diaryTypeService,
-        final DiaryFormatService diaryFormatService) {
+    public DiaryFormatController(final DiaryTypeService diaryTypeService, final DiaryFormatService diaryFormatService) {
 
         this.diaryTypeService = diaryTypeService;
         this.diaryFormatService = diaryFormatService;
@@ -60,25 +59,7 @@ public class DiaryFormatController {
     }
 
     /**
-     * タイプ洗い出し結果を返す。
-     *
-     * @since 0.1.0
-     *
-     * @param refresh
-     *                キャッシュを捨てて再走査するか
-     *
-     * @return レスポンス
-     */
-    @GetMapping("/types")
-    public DiaryTypesResponse getTypes(@RequestParam(name = "refresh", defaultValue = "false") final boolean refresh) {
-
-        final DiaryTypesResponse result = this.diaryTypeService.getTypes(refresh);
-        return result;
-
-    }
-
-    /**
-     * フォーマット揃えの予定を返す。原本は書き換えない。
+     * フォーマット揃えを原本へ適用する。
      *
      * @since 0.1.0
      *
@@ -87,10 +68,10 @@ public class DiaryFormatController {
      *
      * @return レスポンス
      */
-    @PostMapping("/format/plan")
-    public DiaryFormatAlignResponse plan(@RequestBody final DiaryFormatAlignRequest request) {
+    @PostMapping("/format/apply")
+    public DiaryFormatAlignResponse apply(@RequestBody final DiaryFormatAlignRequest request) {
 
-        final DiaryFormatAlignResponse result = this.diaryFormatService.plan(request);
+        final DiaryFormatAlignResponse result = this.diaryFormatService.apply(request);
         return result;
 
     }
@@ -111,7 +92,25 @@ public class DiaryFormatController {
     }
 
     /**
-     * フォーマット揃えを原本へ適用する。
+     * タイプ洗い出し結果を返す。
+     *
+     * @since 0.1.0
+     *
+     * @param refresh
+     *                キャッシュを捨てて再走査するか
+     *
+     * @return レスポンス
+     */
+    @GetMapping("/types")
+    public DiaryTypesResponse getTypes(@RequestParam(defaultValue = "false") final boolean refresh) {
+
+        final DiaryTypesResponse result = this.diaryTypeService.getTypes(refresh);
+        return result;
+
+    }
+
+    /**
+     * フォーマット揃えの予定を返す。原本は書き換えない。
      *
      * @since 0.1.0
      *
@@ -120,10 +119,10 @@ public class DiaryFormatController {
      *
      * @return レスポンス
      */
-    @PostMapping("/format/apply")
-    public DiaryFormatAlignResponse apply(@RequestBody final DiaryFormatAlignRequest request) {
+    @PostMapping("/format/plan")
+    public DiaryFormatAlignResponse plan(@RequestBody final DiaryFormatAlignRequest request) {
 
-        final DiaryFormatAlignResponse result = this.diaryFormatService.apply(request);
+        final DiaryFormatAlignResponse result = this.diaryFormatService.plan(request);
         return result;
 
     }

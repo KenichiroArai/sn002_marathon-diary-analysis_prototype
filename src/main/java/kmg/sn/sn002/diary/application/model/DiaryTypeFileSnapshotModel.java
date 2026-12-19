@@ -79,21 +79,21 @@ public class DiaryTypeFileSnapshotModel {
      * @since 0.1.0
      *
      * @param relativePath
-     *                                          相対パス
+     *                                        相対パス
      * @param sheetNames
-     *                                          全シート名
+     *                                        全シート名
      * @param daySheets
-     *                                          日シート
+     *                                        日シート
      * @param naming
-     *                                          日シート名パターン
+     *                                        日シート名パターン
      * @param sequenceFormulaMissing
-     *                                          連番数式が欠けているか
+     *                                        連番数式が欠けているか
      * @param sequenceFormulaMissingSheetName
-     *                                          最初の連番欠落シート名
+     *                                        最初の連番欠落シート名
      * @param sequenceFormulaMissingRow
-     *                                          最初の連番欠落行
+     *                                        最初の連番欠落行
      * @param sequenceFormulaMissingColumn
-     *                                          最初の連番欠落列
+     *                                        最初の連番欠落列
      */
     public DiaryTypeFileSnapshotModel(final String relativePath, final List<String> sheetNames,
         final List<DiaryExcelDaySheetModel> daySheets, final DaySheetNamingTypes naming,

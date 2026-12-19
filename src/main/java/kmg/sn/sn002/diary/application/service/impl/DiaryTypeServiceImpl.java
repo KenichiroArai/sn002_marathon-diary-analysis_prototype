@@ -42,6 +42,83 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
     private static final Logger LOGGER = LoggerFactory.getLogger(DiaryTypeServiceImpl.class);
 
     /**
+     * 基準モデルを DTO へ変換する。
+     *
+     * @since 0.1.0
+     *
+     * @param baseline
+     *                 基準モデル
+     *
+     * @return 基準 DTO。無いときは null
+     */
+    private static DiaryTypeBaselineDto toBaselineDto(final DiaryTypeBaselineModel baseline) {
+
+        final DiaryTypeBaselineDto result;
+
+        /* 無いか */
+        if (baseline == null) {
+
+            // 無い場合
+
+            // null を返す
+            result = null;
+            return result;
+
+        }
+
+        result = new DiaryTypeBaselineDto(baseline.getPath(), baseline.getYear(), baseline.getTypeId());
+        return result;
+
+    }
+
+    /**
+     * 業務モデルをレスポンスへ変換する。
+     *
+     * @since 0.1.0
+     *
+     * @param survey
+     *               業務モデル
+     *
+     * @return レスポンス
+     */
+    private static DiaryTypesResponse toResponse(final DiaryTypeSurveyModel survey) {
+
+        final List<DiaryTypeItemDto> types = new ArrayList<>();
+
+        for (final DiaryTypeGroupModel group : survey.getTypes()) {
+
+            final List<DiaryTypeFileHintDto> hints = new ArrayList<>();
+
+            for (final DiaryTypeFileHintModel hint : group.getFileHints()) {
+
+                hints.add(new DiaryTypeFileHintDto(hint.getPath(), hint.getReason(), hint.getSheetName(), hint.getRow(),
+                    hint.getColumn(), hint.getColumnLabel()));
+
+            }
+
+            types.add(new DiaryTypeItemDto(group.getId(), group.getDaySheetNaming().get(), group.getHeaders(),
+                group.getFileCount(), group.getYearFrom(), group.getYearTo(), group.getExtensions(),
+                group.getSampleFiles(), group.getSequenceFormulaMissingCount(), group.getSequenceFormulaMissingFiles(),
+                hints));
+
+        }
+
+        final List<DiaryTypeErrorDto> errors = new ArrayList<>();
+
+        for (final DiaryTypeErrorModel error : survey.getErrors()) {
+
+            errors.add(new DiaryTypeErrorDto(error.getPath(), error.getMessage(), error.getSheetNames()));
+
+        }
+
+        final DiaryTypeBaselineDto baseline = DiaryTypeServiceImpl.toBaselineDto(survey.getBaseline());
+        final DiaryTypesResponse   result   = new DiaryTypesResponse(survey.getRootDir(), survey.getFileCount(),
+            survey.getTypeCount(), survey.getErrorCount(), types, errors, baseline);
+        return result;
+
+    }
+
+    /**
      * 設定
      *
      * @since 0.1.0
@@ -155,91 +232,14 @@ public class DiaryTypeServiceImpl implements DiaryTypeService {
         final long startMillis = System.currentTimeMillis();
 
         final DiaryTypeSurveyModel survey = this.surveyLogic.survey(rootDir, parallelism);
-        result = this.toResponse(survey).withFromCache(false);
+        result = DiaryTypeServiceImpl.toResponse(survey).withFromCache(false);
 
         this.cachedResponse = result;
 
         final long elapsedMillis = System.currentTimeMillis() - startMillis;
-        DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: 完了 files={} types={} errors={} elapsedMs={}",
+        DiaryTypeServiceImpl.LOGGER.info("日記タイプ洗い出し: 完了 files={} types={} errors={} elapsedMs={}", //$NON-NLS-1$
             Integer.valueOf(result.getFileCount()), Integer.valueOf(result.getTypeCount()),
             Integer.valueOf(result.getErrorCount()), Long.valueOf(elapsedMillis));
-        return result;
-
-    }
-
-    /**
-     * 基準モデルを DTO へ変換する。
-     *
-     * @since 0.1.0
-     *
-     * @param baseline
-     *                 基準モデル
-     *
-     * @return 基準 DTO。無いときは null
-     */
-    private DiaryTypeBaselineDto toBaselineDto(final DiaryTypeBaselineModel baseline) {
-
-        final DiaryTypeBaselineDto result;
-
-        /* 無いか */
-        if (baseline == null) {
-
-            // 無い場合
-
-            // null を返す
-            result = null;
-            return result;
-
-        }
-
-        result = new DiaryTypeBaselineDto(baseline.getPath(), baseline.getYear(), baseline.getTypeId());
-        return result;
-
-    }
-
-    /**
-     * 業務モデルをレスポンスへ変換する。
-     *
-     * @since 0.1.0
-     *
-     * @param survey
-     *               業務モデル
-     *
-     * @return レスポンス
-     */
-    private DiaryTypesResponse toResponse(final DiaryTypeSurveyModel survey) {
-
-        final List<DiaryTypeItemDto> types = new ArrayList<>();
-
-        for (final DiaryTypeGroupModel group : survey.getTypes()) {
-
-            final List<DiaryTypeFileHintDto> hints = new ArrayList<>();
-
-            for (final DiaryTypeFileHintModel hint : group.getFileHints()) {
-
-                hints.add(new DiaryTypeFileHintDto(hint.getPath(), hint.getReason(), hint.getSheetName(), hint.getRow(),
-                    hint.getColumn(), hint.getColumnLabel()));
-
-            }
-
-            types.add(new DiaryTypeItemDto(group.getId(), group.getDaySheetNaming().get(), group.getHeaders(),
-                group.getFileCount(), group.getYearFrom(), group.getYearTo(), group.getExtensions(),
-                group.getSampleFiles(), group.getSequenceFormulaMissingCount(), group.getSequenceFormulaMissingFiles(),
-                hints));
-
-        }
-
-        final List<DiaryTypeErrorDto> errors = new ArrayList<>();
-
-        for (final DiaryTypeErrorModel error : survey.getErrors()) {
-
-            errors.add(new DiaryTypeErrorDto(error.getPath(), error.getMessage(), error.getSheetNames()));
-
-        }
-
-        final DiaryTypeBaselineDto baseline = this.toBaselineDto(survey.getBaseline());
-        final DiaryTypesResponse   result   = new DiaryTypesResponse(survey.getRootDir(), survey.getFileCount(),
-            survey.getTypeCount(), survey.getErrorCount(), types, errors, baseline);
         return result;
 
     }

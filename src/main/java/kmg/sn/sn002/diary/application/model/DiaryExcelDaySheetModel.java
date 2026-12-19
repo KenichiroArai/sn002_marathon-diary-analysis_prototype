@@ -42,11 +42,11 @@ public class DiaryExcelDaySheetModel {
      * @since 0.1.0
      *
      * @param sheetName
-     *                       シート名
+     *                      シート名
      * @param rawHeaders
-     *                       1 行目のヘッダ（生）
+     *                      1 行目のヘッダ（生）
      * @param headerColumns
-     *                       ヘッダと同じ並びの Excel 列番号（1 始まり）
+     *                      ヘッダと同じ並びの Excel 列番号（1 始まり）
      */
     public DiaryExcelDaySheetModel(final String sheetName, final List<String> rawHeaders,
         final List<Integer> headerColumns) {

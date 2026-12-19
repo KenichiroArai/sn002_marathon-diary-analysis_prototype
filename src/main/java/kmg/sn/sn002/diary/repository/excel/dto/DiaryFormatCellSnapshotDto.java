@@ -193,7 +193,8 @@ public class DiaryFormatCellSnapshotDto {
                 case BLANK   -> true;
                 case STRING  -> KmgString.isBlank(this.stringValue);
                 case FORMULA -> KmgString.isBlank(this.formula);
-                default      -> false;
+                // $CASES-OMITTED$
+                default -> false;
 
             };
 

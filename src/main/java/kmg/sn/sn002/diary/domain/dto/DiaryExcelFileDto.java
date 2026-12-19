@@ -118,17 +118,17 @@ public class DiaryExcelFileDto {
      * @since 0.1.0
      *
      * @param absolutePath
-     *                                  絶対パス
+     *                               絶対パス
      * @param relativePath
-     *                                  相対パス
+     *                               相対パス
      * @param extension
-     *                                  拡張子
+     *                               拡張子
      * @param sheetNames
-     *                                  全シート名
+     *                               全シート名
      * @param rawHeaders
-     *                                  先頭日シートのヘッダ（生）。日シートが無いときは空
+     *                               先頭日シートのヘッダ（生）。日シートが無いときは空
      * @param sequenceFormulaMissing
-     *                                  日記データ行の連番が数式でないとき true
+     *                               日記データ行の連番が数式でないとき true
      */
     public DiaryExcelFileDto(final Path absolutePath, final String relativePath, final String extension,
         final List<String> sheetNames, final List<String> rawHeaders, final boolean sequenceFormulaMissing) {
@@ -144,25 +144,25 @@ public class DiaryExcelFileDto {
      * @since 0.1.0
      *
      * @param absolutePath
-     *                                          絶対パス
+     *                                        絶対パス
      * @param relativePath
-     *                                          相対パス
+     *                                        相対パス
      * @param extension
-     *                                          拡張子
+     *                                        拡張子
      * @param sheetNames
-     *                                          全シート名
+     *                                        全シート名
      * @param rawHeaders
-     *                                          先頭日シートのヘッダ（生）。日シートが無いときは空
+     *                                        先頭日シートのヘッダ（生）。日シートが無いときは空
      * @param sequenceFormulaMissing
-     *                                          日記データ行の連番が数式でないとき true
+     *                                        日記データ行の連番が数式でないとき true
      * @param daySheets
-     *                                          日シート
+     *                                        日シート
      * @param sequenceFormulaMissingSheetName
-     *                                          最初の連番欠落シート名
+     *                                        最初の連番欠落シート名
      * @param sequenceFormulaMissingRow
-     *                                          最初の連番欠落行
+     *                                        最初の連番欠落行
      * @param sequenceFormulaMissingColumn
-     *                                          最初の連番欠落列
+     *                                        最初の連番欠落列
      */
     public DiaryExcelFileDto(final Path absolutePath, final String relativePath, final String extension,
         final List<String> sheetNames, final List<String> rawHeaders, final boolean sequenceFormulaMissing,

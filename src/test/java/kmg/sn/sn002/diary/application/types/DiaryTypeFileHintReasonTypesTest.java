@@ -58,7 +58,8 @@ public class DiaryTypeFileHintReasonTypesTest {
         /* 検証の実施 */
         Assertions.assertEquals(DiaryTypeFileHintReasonTypes.NONE, DiaryTypeFileHintReasonTypes.getDefault());
         Assertions.assertEquals("None", DiaryTypeFileHintReasonTypes.getInitValue());
-        Assertions.assertEquals(DiaryTypeFileHintReasonTypes.SEQUENCE, DiaryTypeFileHintReasonTypes.getEnum("Sequence"));
+        Assertions.assertEquals(DiaryTypeFileHintReasonTypes.SEQUENCE,
+            DiaryTypeFileHintReasonTypes.getEnum("Sequence"));
         Assertions.assertEquals(DiaryTypeFileHintReasonTypes.NONE, DiaryTypeFileHintReasonTypes.getEnum("unknown"));
 
     }

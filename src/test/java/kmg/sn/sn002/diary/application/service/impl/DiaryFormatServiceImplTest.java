@@ -11,16 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 
-import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
-import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
-import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
-import kmg.sn.sn002.diary.presentation.model.DiaryPropertiesModel;
-import kmg.sn.sn002.diary.presentation.service.DiaryTypeService;
 import kmg.sn.sn002.diary.application.logic.DiaryFormatAlignLogic;
 import kmg.sn.sn002.diary.application.model.DiaryFormatAlignFileResultModel;
 import kmg.sn.sn002.diary.application.model.DiaryFormatAlignResultModel;
 import kmg.sn.sn002.diary.presentation.dto.DiaryFormatAlignRequest;
 import kmg.sn.sn002.diary.presentation.dto.DiaryFormatBackupResponse;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
+import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
+import kmg.sn.sn002.diary.presentation.model.DiaryPropertiesModel;
+import kmg.sn.sn002.diary.presentation.service.DiaryTypeService;
 
 /**
  * {@link DiaryFormatServiceImpl} のテスト
@@ -223,16 +223,16 @@ public class DiaryFormatServiceImplTest {
 
         final DiaryFormatAlignResultModel alignResult
             = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0, 0);
-        Mockito
-            .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
-            .thenReturn(alignResult);
+        Mockito.when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
+            ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
         testTarget.plan(new DiaryFormatAlignRequest(List.of("a.xlsx")));
 
         Mockito.verify(alignLogic).align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-            ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
+            ArgumentMatchers.eq(List.of("開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt());
 
     }
 
@@ -255,8 +255,10 @@ public class DiaryFormatServiceImplTest {
 
         final DiaryFormatAlignResultModel alignResult
             = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0, 0);
-        Mockito.when(alignLogic.align(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
-            ArgumentMatchers.any(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.anyInt())).thenReturn(alignResult);
+        Mockito
+            .when(alignLogic.align(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(),
+                ArgumentMatchers.any(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.anyInt()))
+            .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -292,10 +294,9 @@ public class DiaryFormatServiceImplTest {
 
         final DiaryFormatAlignResultModel alignResult = new DiaryFormatAlignResultModel(true, null,
             List.of(new DiaryFormatAlignFileResultModel("a.xlsx", "planned", "ok")), 1, 0, 0, 0);
-        Mockito
-            .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("番号", "開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
-            .thenReturn(alignResult);
+        Mockito.when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
+            ArgumentMatchers.eq(List.of("番号", "開始")), ArgumentMatchers.any(), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -332,8 +333,10 @@ public class DiaryFormatServiceImplTest {
         final DiaryFormatAlignResultModel alignResult  = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0,
             0);
         final List<String>                emptyHeaders = Collections.emptyList();
-        Mockito.when(alignLogic.align(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(emptyHeaders),
-            ArgumentMatchers.any(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.anyInt())).thenReturn(alignResult);
+        Mockito
+            .when(alignLogic.align(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.eq(emptyHeaders),
+                ArgumentMatchers.any(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.anyInt()))
+            .thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -342,7 +345,8 @@ public class DiaryFormatServiceImplTest {
 
         /* 検証の実施 */
         Mockito.verify(alignLogic).align(ArgumentMatchers.any(), ArgumentMatchers.any(),
-            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
+            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt());
 
     }
 
@@ -369,10 +373,9 @@ public class DiaryFormatServiceImplTest {
 
         final DiaryFormatAlignResultModel alignResult
             = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0, 0);
-        Mockito
-            .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.eq(List.of()), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
-            .thenReturn(alignResult);
+        Mockito.when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
+            ArgumentMatchers.eq(List.of("番号")), ArgumentMatchers.eq(List.of()), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -411,10 +414,9 @@ public class DiaryFormatServiceImplTest {
         final DiaryFormatAlignResultModel alignResult  = new DiaryFormatAlignResultModel(true, null, List.of(), 0, 0, 0,
             0);
         final List<String>                emptyHeaders = Collections.emptyList();
-        Mockito
-            .when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-                ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt()))
-            .thenReturn(alignResult);
+        Mockito.when(alignLogic.align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
+            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt())).thenReturn(alignResult);
 
         final DiaryFormatServiceImpl testTarget = new DiaryFormatServiceImpl(properties, typeService, alignLogic);
 
@@ -423,7 +425,8 @@ public class DiaryFormatServiceImplTest {
 
         /* 検証の実施 */
         Mockito.verify(alignLogic).align(ArgumentMatchers.eq(root), ArgumentMatchers.eq(List.of("a.xlsx")),
-            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true), ArgumentMatchers.anyInt());
+            ArgumentMatchers.eq(emptyHeaders), ArgumentMatchers.any(), ArgumentMatchers.eq(true),
+            ArgumentMatchers.anyInt());
 
     }
 

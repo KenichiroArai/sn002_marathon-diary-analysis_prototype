@@ -26,9 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
 
-import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diary.domain.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diary.domain.logic.DiaryFormatHeaderRules;
+import kmg.sn.sn002.diary.domain.logic.DiaryTypeClassifyLogic;
 import kmg.sn.sn002.diary.repository.excel.dto.DiaryFormatCanonicalStylesDto;
 import kmg.sn.sn002.diary.repository.excel.dto.DiaryFormatCellSnapshotDto;
 
@@ -45,6 +45,31 @@ import kmg.sn.sn002.diary.repository.excel.dto.DiaryFormatCellSnapshotDto;
     "nls", "static-method"
 })
 public class DiaryFormatExcelDaoImplTest {
+
+    /**
+     * スナップショット経由でセル値をコピーする。
+     *
+     * @since 0.1.0
+     *
+     * @param source
+     *               コピー元
+     * @param target
+     *               コピー先
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    private static void copyViaSnapshot(final Cell source, final Cell target) throws Exception {
+
+        final Method snapshotCell = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("snapshotCell", Cell.class);
+        snapshotCell.setAccessible(true);
+        final Method applySnapshot = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("applyCellSnapshot",
+            DiaryFormatCellSnapshotDto.class, Cell.class);
+        applySnapshot.setAccessible(true);
+
+        applySnapshot.invoke(null, snapshotCell.invoke(null, source), target);
+
+    }
 
     /**
      * 一時ディレクトリ
@@ -302,78 +327,6 @@ public class DiaryFormatExcelDaoImplTest {
 
             final var blank = workbook.getSheet("1").getRow(1).getCell(1);
             Assertions.assertTrue((blank == null) || (blank.getCellType() == CellType.BLANK));
-
-        }
-
-    }
-
-    /**
-     * alignFile のテスト - 正常系:旧形式の G1=SUM を連番ヘッダへ置き換える
-     *
-     * @since 0.1.0
-     *
-     * @throws Exception
-     *                   入出力失敗
-     */
-    @Test
-    public void testAlignFile_normalOldSumHeaderBecomesSequenceLabel() throws Exception {
-
-        /* 期待値の定義 */
-        final List<String> targetHeaders = List.of("番号", "開始", "終了", "時間", "チケット番号", "カテゴリ", "連番", "内容", "チケット状態",
-            "合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)");
-
-        /* 準備 */
-        final Path file = this.tempDir.resolve("old-sum-at-g.xlsx");
-
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-
-            final XSSFSheet sheet = workbook.createSheet("1");
-            final XSSFRow   row0  = sheet.createRow(0);
-            row0.createCell(0).setCellValue("番号");
-            row0.createCell(1).setCellValue("初め");
-            row0.createCell(2).setCellValue("終わり");
-            row0.createCell(3).setCellValue("時間");
-            row0.createCell(4).setCellValue("内容");
-            row0.createCell(5).setCellValue("合計");
-            row0.createCell(6).setCellFormula("SUM(D:D)");
-
-            final XSSFRow row1 = sheet.createRow(1);
-            row1.createCell(0).setCellValue(7284);
-            row1.createCell(1).setCellValue(7.5d / 24.0d);
-            row1.createCell(2).setCellValue(8.0d / 24.0d);
-            row1.createCell(3).setCellValue(0.5d / 24.0d);
-            row1.createCell(4).setCellValue("Web");
-
-            try (FileOutputStream outputStream = new FileOutputStream(file.toFile())) {
-
-                workbook.write(outputStream);
-
-            }
-
-        }
-
-        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
-
-        /* テスト対象の実行 */
-        final DiaryFormatAlignFileResultDto testResult
-            = testTarget.alignFile(file, "old-sum-at-g.xlsx", targetHeaders, List.of(), false);
-
-        /* 検証の準備 */
-        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
-
-            final XSSFSheet sheet     = workbook.getSheet("1");
-            final XSSFRow   headerRow = sheet.getRow(0);
-            final XSSFRow   dataRow   = sheet.getRow(1);
-
-            /* 検証の実施 */
-            Assertions.assertEquals("success", testResult.getStatus());
-            Assertions.assertEquals(CellType.STRING, headerRow.getCell(6).getCellType());
-            Assertions.assertEquals("連番", headerRow.getCell(6).getStringCellValue());
-            Assertions.assertEquals("SUM(D:D)", headerRow.getCell(10).getCellFormula());
-            Assertions.assertEquals("COUNT(A:A)", headerRow.getCell(12).getCellFormula());
-            Assertions.assertEquals(CellType.FORMULA, dataRow.getCell(6).getCellType());
-            Assertions.assertEquals("COUNTIF(F$2:F2,F2)", dataRow.getCell(6).getCellFormula());
-            Assertions.assertEquals("Web", dataRow.getCell(7).getStringCellValue());
 
         }
 
@@ -963,8 +916,12 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* 検証の実施 */
         Assertions.assertEquals("success", testResult.getStatus());
-        Assertions.assertEquals("09:00",
-            new XSSFWorkbook(file.toFile()).getSheet("1").getRow(1).getCell(1).getStringCellValue());
+
+        try (XSSFWorkbook saved = new XSSFWorkbook(file.toFile())) {
+
+            Assertions.assertEquals("09:00", saved.getSheet("1").getRow(1).getCell(1).getStringCellValue());
+
+        }
 
     }
 
@@ -1165,6 +1122,78 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* 検証の実施 */
         Assertions.assertEquals("skipped", testResult.getStatus());
+
+    }
+
+    /**
+     * alignFile のテスト - 正常系:旧形式の G1=SUM を連番ヘッダへ置き換える
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   入出力失敗
+     */
+    @Test
+    public void testAlignFile_normalOldSumHeaderBecomesSequenceLabel() throws Exception {
+
+        /* 期待値の定義 */
+        final List<String> targetHeaders = List.of("番号", "開始", "終了", "時間", "チケット番号", "カテゴリ", "連番", "内容", "チケット状態",
+            "合計時間", "SUM(D:D)", "合計数", "COUNT(A:A)");
+
+        /* 準備 */
+        final Path file = this.tempDir.resolve("old-sum-at-g.xlsx");
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFSheet sheet = workbook.createSheet("1");
+            final XSSFRow   row0  = sheet.createRow(0);
+            row0.createCell(0).setCellValue("番号");
+            row0.createCell(1).setCellValue("初め");
+            row0.createCell(2).setCellValue("終わり");
+            row0.createCell(3).setCellValue("時間");
+            row0.createCell(4).setCellValue("内容");
+            row0.createCell(5).setCellValue("合計");
+            row0.createCell(6).setCellFormula("SUM(D:D)");
+
+            final XSSFRow row1 = sheet.createRow(1);
+            row1.createCell(0).setCellValue(7284);
+            row1.createCell(1).setCellValue(7.5d / 24.0d);
+            row1.createCell(2).setCellValue(8.0d / 24.0d);
+            row1.createCell(3).setCellValue(0.5d / 24.0d);
+            row1.createCell(4).setCellValue("Web");
+
+            try (FileOutputStream outputStream = new FileOutputStream(file.toFile())) {
+
+                workbook.write(outputStream);
+
+            }
+
+        }
+
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+
+        /* テスト対象の実行 */
+        final DiaryFormatAlignFileResultDto testResult
+            = testTarget.alignFile(file, "old-sum-at-g.xlsx", targetHeaders, List.of(), false);
+
+        /* 検証の準備 */
+        try (XSSFWorkbook workbook = new XSSFWorkbook(file.toFile())) {
+
+            final XSSFSheet sheet     = workbook.getSheet("1");
+            final XSSFRow   headerRow = sheet.getRow(0);
+            final XSSFRow   dataRow   = sheet.getRow(1);
+
+            /* 検証の実施 */
+            Assertions.assertEquals("success", testResult.getStatus());
+            Assertions.assertEquals(CellType.STRING, headerRow.getCell(6).getCellType());
+            Assertions.assertEquals("連番", headerRow.getCell(6).getStringCellValue());
+            Assertions.assertEquals("SUM(D:D)", headerRow.getCell(10).getCellFormula());
+            Assertions.assertEquals("COUNT(A:A)", headerRow.getCell(12).getCellFormula());
+            Assertions.assertEquals(CellType.FORMULA, dataRow.getCell(6).getCellType());
+            Assertions.assertEquals("COUNTIF(F$2:F2,F2)", dataRow.getCell(6).getCellFormula());
+            Assertions.assertEquals("Web", dataRow.getCell(7).getStringCellValue());
+
+        }
 
     }
 
@@ -1761,8 +1790,7 @@ public class DiaryFormatExcelDaoImplTest {
             wrongColor.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
             wrongColor.setFillForegroundColor(org.apache.poi.ss.usermodel.IndexedColors.RED.getIndex());
             sheet.getRow(0).getCell(0).setCellStyle(wrongColor);
-            final boolean wrongColorNeeded
-                = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("番号", "開始")));
+            final boolean wrongColorNeeded = ((Boolean) needsStyle.invoke(testTarget, sheet, List.of("番号", "開始")));
             sheet.createRow(3);
             applyStyles.invoke(testTarget, sheet, List.of("番号", "開始"), styles);
             final boolean widthsSame
@@ -1793,6 +1821,7 @@ public class DiaryFormatExcelDaoImplTest {
      * @throws Exception
      *                   失敗
      */
+    @SuppressWarnings("resource")
     @Test
     public void testCloseWorkbookQuietly_normalBranches() throws Exception {
 
@@ -1815,183 +1844,6 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* 検証の実施 */
         Mockito.verify(ngBook, Mockito.times(1)).close();
-
-    }
-
-    /**
-     * copyCellValue のテスト - 正常系:空白セル
-     *
-     * @since 0.1.0
-     *
-     * @throws Exception
-     *                   失敗
-     */
-    @Test
-    public void testCopyCellValue_blankSource() throws Exception {
-
-        /* 準備 */
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-
-            final XSSFRow                 row        = workbook.createSheet("1").createRow(0);
-            final Cell                    source     = row.createCell(0);
-            final Cell                    target     = row.createCell(1);
-            final DiaryFormatExcelDaoImpl testTarget = this.newDao();
-            final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("copyCellValue",
-                Cell.class, Cell.class);
-            method.setAccessible(true);
-            source.setBlank();
-
-            /* テスト対象の実行 */
-            method.invoke(testTarget, source, target);
-
-            /* 検証の実施 */
-            Assertions.assertEquals(CellType.BLANK, target.getCellType());
-
-        }
-
-    }
-
-    /**
-     * copyCellValue のテスト - 準正常系:未対応型は空
-     *
-     * @since 0.1.0
-     *
-     * @throws Exception
-     *                   失敗
-     */
-    @Test
-    public void testCopyCellValue_defaultBlank() throws Exception {
-
-        /* 準備 */
-        final Cell source = Mockito.mock(Cell.class);
-        Mockito.when(source.getCellType()).thenReturn(null);
-
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-
-            final Cell                    target     = workbook.createSheet("1").createRow(0).createCell(0);
-            final DiaryFormatExcelDaoImpl testTarget = this.newDao();
-            final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("copyCellValue",
-                Cell.class, Cell.class);
-            method.setAccessible(true);
-
-            /* テスト対象の実行 */
-            method.invoke(testTarget, source, target);
-
-            /* 検証の実施 */
-            Assertions.assertEquals(CellType.BLANK, target.getCellType());
-
-        }
-
-    }
-
-    /**
-     * copyCellValue のテスト - 正常系:エラー型セル
-     *
-     * @since 0.1.0
-     *
-     * @throws Exception
-     *                   失敗
-     */
-    @Test
-    public void testCopyCellValue_errorCell() throws Exception {
-
-        /* 準備 */
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-
-            final XSSFRow                 row        = workbook.createSheet("1").createRow(0);
-            final Cell                    source     = row.createCell(0);
-            final Cell                    target     = row.createCell(1);
-            final DiaryFormatExcelDaoImpl testTarget = this.newDao();
-            final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("copyCellValue",
-                Cell.class, Cell.class);
-            method.setAccessible(true);
-            source.setCellErrorValue((byte) 0x07);
-
-            /* テスト対象の実行 */
-            method.invoke(testTarget, source, target);
-
-            /* 検証の実施 */
-            Assertions.assertEquals(CellType.ERROR, target.getCellType());
-
-        }
-
-    }
-
-    /**
-     * copyCellValue のテスト - 準正常系:_NONE 型は空
-     *
-     * @since 0.1.0
-     *
-     * @throws Exception
-     *                   失敗
-     */
-    @Test
-    public void testCopyCellValue_noneTypeBlank() throws Exception {
-
-        /* 準備 */
-        final Cell source = Mockito.mock(Cell.class);
-        Mockito.when(source.getCellType()).thenReturn(CellType._NONE);
-
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-
-            final Cell                    target     = workbook.createSheet("1").createRow(0).createCell(0);
-            final DiaryFormatExcelDaoImpl testTarget = this.newDao();
-            final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("copyCellValue",
-                Cell.class, Cell.class);
-            method.setAccessible(true);
-
-            /* テスト対象の実行 */
-            method.invoke(testTarget, source, target);
-
-            /* 検証の実施 */
-            Assertions.assertEquals(CellType.BLANK, target.getCellType());
-
-        }
-
-    }
-
-    /**
-     * readCellLabel のテスト - 正常系:数式の文字列キャッシュと IFERROR 正規化
-     *
-     * @since 0.1.0
-     *
-     * @throws Exception
-     *                   失敗
-     */
-    @Test
-    public void testReadCellLabel_formulaBranches() throws Exception {
-
-        /* 準備 */
-        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
-        final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("readCellLabel",
-            Cell.class);
-        method.setAccessible(true);
-
-        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
-
-            final XSSFRow row = workbook.createSheet("1").createRow(0);
-
-            final XSSFCell stringCache = row.createCell(0);
-            stringCache.setCellFormula("SUM(D:D)");
-            stringCache.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
-            stringCache.getCTCell().setV("合計数");
-            Assertions.assertEquals("合計数", method.invoke(testTarget, stringCache));
-
-            final XSSFCell emptyCache = row.createCell(1);
-            emptyCache.setCellFormula("IFERROR(SUM(D2:D2),0)");
-            emptyCache.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
-            emptyCache.getCTCell().setV("");
-            Assertions.assertEquals("SUM(D:D)", method.invoke(testTarget, emptyCache));
-
-            final XSSFCell iferror = row.createCell(2);
-            iferror.setCellFormula("IFERROR(SUM(D2:D5),0)");
-            Assertions.assertEquals("SUM(D:D)", method.invoke(testTarget, iferror));
-
-            final XSSFCell plain = row.createCell(3);
-            plain.setCellValue("開始");
-            Assertions.assertEquals("開始", method.invoke(testTarget, plain));
-
-        }
 
     }
 
@@ -2127,6 +1979,51 @@ public class DiaryFormatExcelDaoImplTest {
 
         /* 検証の実施 */
         Assertions.assertNotNull(thrown.getCause());
+
+    }
+
+    /**
+     * readCellLabel のテスト - 正常系:数式の文字列キャッシュと IFERROR 正規化
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testReadCellLabel_formulaBranches() throws Exception {
+
+        /* 準備 */
+        final DiaryFormatExcelDaoImpl testTarget = this.newDao();
+        final Method                  method     = DiaryFormatExcelDaoImpl.class.getDeclaredMethod("readCellLabel",
+            Cell.class);
+        method.setAccessible(true);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFRow row = workbook.createSheet("1").createRow(0);
+
+            final XSSFCell stringCache = row.createCell(0);
+            stringCache.setCellFormula("SUM(D:D)");
+            stringCache.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
+            stringCache.getCTCell().setV("合計数");
+            Assertions.assertEquals("合計数", method.invoke(testTarget, stringCache));
+
+            final XSSFCell emptyCache = row.createCell(1);
+            emptyCache.setCellFormula("IFERROR(SUM(D2:D2),0)");
+            emptyCache.getCTCell().setT(org.openxmlformats.schemas.spreadsheetml.x2006.main.STCellType.STR);
+            emptyCache.getCTCell().setV("");
+            Assertions.assertEquals("SUM(D:D)", method.invoke(testTarget, emptyCache));
+
+            final XSSFCell iferror = row.createCell(2);
+            iferror.setCellFormula("IFERROR(SUM(D2:D5),0)");
+            Assertions.assertEquals("SUM(D:D)", method.invoke(testTarget, iferror));
+
+            final XSSFCell plain = row.createCell(3);
+            plain.setCellValue("開始");
+            Assertions.assertEquals("開始", method.invoke(testTarget, plain));
+
+        }
 
     }
 
@@ -2529,6 +2426,122 @@ public class DiaryFormatExcelDaoImplTest {
 
             /* 検証の実施 */
             Assertions.assertEquals("SUM(A:A)", cell.getCellFormula());
+
+        }
+
+    }
+
+    /**
+     * snapshotCell / applyCellSnapshot のテスト - 正常系:空白セル
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSnapshotAndApplyCell_blankSource() throws Exception {
+
+        /* 準備 */
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFRow row    = workbook.createSheet("1").createRow(0);
+            final Cell    source = row.createCell(0);
+            final Cell    target = row.createCell(1);
+            source.setBlank();
+
+            /* テスト対象の実行 */
+            DiaryFormatExcelDaoImplTest.copyViaSnapshot(source, target);
+
+            /* 検証の実施 */
+            Assertions.assertEquals(CellType.BLANK, target.getCellType());
+
+        }
+
+    }
+
+    /**
+     * snapshotCell / applyCellSnapshot のテスト - 準正常系:未対応型は空
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSnapshotAndApplyCell_defaultBlank() throws Exception {
+
+        /* 準備 */
+        final Cell source = Mockito.mock(Cell.class);
+        Mockito.when(source.getCellType()).thenReturn(null);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final Cell target = workbook.createSheet("1").createRow(0).createCell(0);
+
+            /* テスト対象の実行 */
+            DiaryFormatExcelDaoImplTest.copyViaSnapshot(source, target);
+
+            /* 検証の実施 */
+            Assertions.assertEquals(CellType.BLANK, target.getCellType());
+
+        }
+
+    }
+
+    /**
+     * snapshotCell / applyCellSnapshot のテスト - 正常系:エラー型セル
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSnapshotAndApplyCell_errorCell() throws Exception {
+
+        /* 準備 */
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final XSSFRow row    = workbook.createSheet("1").createRow(0);
+            final Cell    source = row.createCell(0);
+            final Cell    target = row.createCell(1);
+            source.setCellErrorValue((byte) 0x07);
+
+            /* テスト対象の実行 */
+            DiaryFormatExcelDaoImplTest.copyViaSnapshot(source, target);
+
+            /* 検証の実施 */
+            Assertions.assertEquals(CellType.ERROR, target.getCellType());
+
+        }
+
+    }
+
+    /**
+     * snapshotCell / applyCellSnapshot のテスト - 準正常系:_NONE 型は空
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   失敗
+     */
+    @Test
+    public void testSnapshotAndApplyCell_noneTypeBlank() throws Exception {
+
+        /* 準備 */
+        final Cell source = Mockito.mock(Cell.class);
+        Mockito.when(source.getCellType()).thenReturn(CellType._NONE);
+
+        try (XSSFWorkbook workbook = new XSSFWorkbook()) {
+
+            final Cell target = workbook.createSheet("1").createRow(0).createCell(0);
+
+            /* テスト対象の実行 */
+            DiaryFormatExcelDaoImplTest.copyViaSnapshot(source, target);
+
+            /* 検証の実施 */
+            Assertions.assertEquals(CellType.BLANK, target.getCellType());
 
         }
 

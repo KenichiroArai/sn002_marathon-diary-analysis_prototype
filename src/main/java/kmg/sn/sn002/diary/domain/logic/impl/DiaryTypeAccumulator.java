@@ -121,15 +121,15 @@ public class DiaryTypeAccumulator {
      * @since 0.1.0
      *
      * @param relativePath
-     *                                  相対パス
+     *                               相対パス
      * @param extension
-     *                                  拡張子
+     *                               拡張子
      * @param year
-     *                                  年
+     *                               年
      * @param sequenceFormulaMissing
-     *                                  連番数式が欠けているか
+     *                               連番数式が欠けているか
      * @param snapshot
-     *                                  確認位置組み立て用の控え
+     *                               確認位置組み立て用の控え
      */
     public void add(final String relativePath, final String extension, final Integer year,
         final boolean sequenceFormulaMissing, final DiaryTypeFileSnapshotModel snapshot) {
@@ -222,9 +222,9 @@ public class DiaryTypeAccumulator {
      */
     public DiaryTypeGroupModel toGroup(final String id) {
 
-        final DiaryTypeGroupModel result = new DiaryTypeGroupModel(id, this.naming, this.headers, this.fileCount,
-            this.yearFrom, this.yearTo, this.extensions, this.sampleFiles, this.sequenceFormulaMissingCount,
-            this.sequenceFormulaMissingFiles);
+        final DiaryTypeGroupModel result
+            = new DiaryTypeGroupModel(id, this.naming, this.headers, this.fileCount, this.yearFrom, this.yearTo,
+                this.extensions, this.sampleFiles, this.sequenceFormulaMissingCount, this.sequenceFormulaMissingFiles);
         return result;
 
     }

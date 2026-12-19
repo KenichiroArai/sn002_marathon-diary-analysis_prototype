@@ -106,14 +106,15 @@ public class DiaryTypeLatestFileCandidate {
      *
      * @since 0.1.0
      *
-     * @param relativePath
-     *                     相対パス
-     * @param year
-     *                     年
-     * @param fingerprint
-     *                     指紋
+     * @param candidateRelativePath
+     *                              相対パス
+     * @param candidateYear
+     *                              年
+     * @param candidateFingerprint
+     *                              指紋
      */
-    public void offer(final String relativePath, final Integer year, final String fingerprint) {
+    public void offer(final String candidateRelativePath, final Integer candidateYear,
+        final String candidateFingerprint) {
 
         /* 初回か */
         if (!this.hasValue()) {
@@ -121,15 +122,15 @@ public class DiaryTypeLatestFileCandidate {
             // 初回の場合
 
             // そのまま採用する
-            this.relativePath = relativePath;
-            this.year = year;
-            this.fingerprint = fingerprint;
+            this.relativePath = candidateRelativePath;
+            this.year = candidateYear;
+            this.fingerprint = candidateFingerprint;
             return;
 
         }
 
         final int currentYear = this.year == null ? Integer.MIN_VALUE : this.year;
-        final int offeredYear = year == null ? Integer.MIN_VALUE : year;
+        final int offeredYear = candidateYear == null ? Integer.MIN_VALUE : candidateYear;
 
         /* 年が新しいか */
         if (offeredYear > currentYear) {
@@ -137,9 +138,9 @@ public class DiaryTypeLatestFileCandidate {
             // 年が新しい場合
 
             // 置き換える
-            this.relativePath = relativePath;
-            this.year = year;
-            this.fingerprint = fingerprint;
+            this.relativePath = candidateRelativePath;
+            this.year = candidateYear;
+            this.fingerprint = candidateFingerprint;
             return;
 
         }
@@ -155,14 +156,14 @@ public class DiaryTypeLatestFileCandidate {
         }
 
         /* 同年でパスが後か */
-        if (relativePath.compareTo(this.relativePath) > 0) {
+        if (candidateRelativePath.compareTo(this.relativePath) > 0) {
 
             // パスが後の場合
 
             // 置き換える
-            this.relativePath = relativePath;
-            this.year = year;
-            this.fingerprint = fingerprint;
+            this.relativePath = candidateRelativePath;
+            this.year = candidateYear;
+            this.fingerprint = candidateFingerprint;
 
         }
 

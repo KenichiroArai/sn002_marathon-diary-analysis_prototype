@@ -45,23 +45,6 @@ public class DiaryPropertiesModelTest {
     }
 
     /**
-     * コンストラクタのテスト - 正常系:並列度の正値
-     *
-     * @since 0.1.0
-     */
-    @Test
-    public void testConstructor_normalParallelismPositive() {
-
-        /* 準備 */
-        final DiaryPropertiesModel testTarget = new DiaryPropertiesModel("D:/diary", 4);
-
-        /* 検証の実施 */
-        Assertions.assertEquals(4, testTarget.getParallelism());
-        Assertions.assertEquals(4, testTarget.getParallelismSetting());
-
-    }
-
-    /**
      * コンストラクタのテスト - 正常系:並列度 0 以下は CPU 数
      *
      * @since 0.1.0
@@ -79,6 +62,23 @@ public class DiaryPropertiesModelTest {
         Assertions.assertEquals(expected, zero.getParallelism());
         Assertions.assertEquals(-3, negative.getParallelismSetting());
         Assertions.assertEquals(expected, negative.getParallelism());
+
+    }
+
+    /**
+     * コンストラクタのテスト - 正常系:並列度の正値
+     *
+     * @since 0.1.0
+     */
+    @Test
+    public void testConstructor_normalParallelismPositive() {
+
+        /* 準備 */
+        final DiaryPropertiesModel testTarget = new DiaryPropertiesModel("D:/diary", 4);
+
+        /* 検証の実施 */
+        Assertions.assertEquals(4, testTarget.getParallelism());
+        Assertions.assertEquals(4, testTarget.getParallelismSetting());
 
     }
 

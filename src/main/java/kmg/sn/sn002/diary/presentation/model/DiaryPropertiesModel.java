@@ -71,7 +71,7 @@ public class DiaryPropertiesModel {
             // null の場合
 
             // 空文字にする
-            normalized = "";
+            normalized = ""; //$NON-NLS-1$
 
         } else {
 

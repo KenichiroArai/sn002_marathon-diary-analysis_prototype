@@ -41,7 +41,7 @@ public final class EnvFileLoader {
 
         for (int i = 0; i < EnvFileLoader.MAX_PARENT_WALK; i++) {
 
-            final Path    envPath = current.resolve(".env");
+            final Path    envPath = current.resolve(".env");     //$NON-NLS-1$
             final boolean exists  = Files.isRegularFile(envPath);
 
             if (exists) {
@@ -81,7 +81,7 @@ public final class EnvFileLoader {
      */
     public static void load() {
 
-        final Path start = Path.of("").toAbsolutePath().normalize();
+        final Path start = Path.of("").toAbsolutePath().normalize(); //$NON-NLS-1$
         EnvFileLoader.loadFromStart(start);
 
     }
@@ -100,7 +100,7 @@ public final class EnvFileLoader {
     public static void load(final Path directory) {
 
         /* .env があるか */
-        final Path    envPath = directory.resolve(".env");
+        final Path    envPath = directory.resolve(".env");   //$NON-NLS-1$
         final boolean exists  = Files.isRegularFile(envPath);
 
         if (!exists) {

@@ -117,113 +117,6 @@ public class DiaryTypeFileSurveyOutcome {
     private final Integer sequenceFormulaMissingColumn;
 
     /**
-     * 成功結果のコンストラクタ。連番数式の欠落は無しとする。
-     *
-     * @since 0.1.0
-     *
-     * @param relativePath
-     *                     相対パス
-     * @param extension
-     *                     拡張子
-     * @param headers
-     *                     ヘッダ
-     * @param naming
-     *                     命名パターン
-     * @param fingerprint
-     *                     指紋
-     * @param year
-     *                     年
-     */
-    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
-        final DaySheetNamingTypes naming, final String fingerprint, final Integer year) {
-
-        this(relativePath, extension, headers, naming, fingerprint, year, false);
-
-    }
-
-    /**
-     * 成功結果のコンストラクタ
-     *
-     * @since 0.1.0
-     *
-     * @param relativePath
-     *                                  相対パス
-     * @param extension
-     *                                  拡張子
-     * @param headers
-     *                                  ヘッダ
-     * @param naming
-     *                                  命名パターン
-     * @param fingerprint
-     *                                  指紋
-     * @param year
-     *                                  年
-     * @param sequenceFormulaMissing
-     *                                  連番数式が欠けているか
-     */
-    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
-        final DaySheetNamingTypes naming, final String fingerprint, final Integer year,
-        final boolean sequenceFormulaMissing) {
-
-        this(relativePath, extension, headers, naming, fingerprint, year, sequenceFormulaMissing, List.of(), List.of(),
-            null, null, null);
-
-    }
-
-    /**
-     * 成功結果のコンストラクタ
-     *
-     * @since 0.1.0
-     *
-     * @param relativePath
-     *                                          相対パス
-     * @param extension
-     *                                          拡張子
-     * @param headers
-     *                                          ヘッダ
-     * @param naming
-     *                                          命名パターン
-     * @param fingerprint
-     *                                          指紋
-     * @param year
-     *                                          年
-     * @param sequenceFormulaMissing
-     *                                          連番数式が欠けているか
-     * @param sheetNames
-     *                                          全シート名
-     * @param daySheets
-     *                                          日シート
-     * @param sequenceFormulaMissingSheetName
-     *                                          最初の連番欠落シート名
-     * @param sequenceFormulaMissingRow
-     *                                          最初の連番欠落行
-     * @param sequenceFormulaMissingColumn
-     *                                          最初の連番欠落列
-     */
-    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
-        final DaySheetNamingTypes naming, final String fingerprint, final Integer year,
-        final boolean sequenceFormulaMissing, final List<String> sheetNames,
-        final List<DiaryExcelDaySheetModel> daySheets, final String sequenceFormulaMissingSheetName,
-        final Integer sequenceFormulaMissingRow, final Integer sequenceFormulaMissingColumn) {
-
-        this.success = true;
-        this.relativePath = relativePath;
-        this.extension = extension;
-        this.headers = headers;
-        this.naming = naming;
-        this.fingerprint = fingerprint;
-        this.year = year;
-        this.sequenceFormulaMissing = sequenceFormulaMissing;
-        this.errorMessage = null;
-        this.sheetNames = new ArrayList<>(sheetNames);
-        this.daySheets = new ArrayList<>(daySheets);
-        this.sequenceFormulaMissingSheetName = sequenceFormulaMissingSheetName;
-        this.sequenceFormulaMissingRow = sequenceFormulaMissingRow;
-        this.sequenceFormulaMissingColumn = sequenceFormulaMissingColumn;
-
-    }
-
-    /**
      * エラー結果のコンストラクタ
      *
      * @since 0.1.0
@@ -268,6 +161,113 @@ public class DiaryTypeFileSurveyOutcome {
         this.sequenceFormulaMissingSheetName = null;
         this.sequenceFormulaMissingRow = null;
         this.sequenceFormulaMissingColumn = null;
+
+    }
+
+    /**
+     * 成功結果のコンストラクタ。連番数式の欠落は無しとする。
+     *
+     * @since 0.1.0
+     *
+     * @param relativePath
+     *                     相対パス
+     * @param extension
+     *                     拡張子
+     * @param headers
+     *                     ヘッダ
+     * @param naming
+     *                     命名パターン
+     * @param fingerprint
+     *                     指紋
+     * @param year
+     *                     年
+     */
+    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
+        final DaySheetNamingTypes naming, final String fingerprint, final Integer year) {
+
+        this(relativePath, extension, headers, naming, fingerprint, year, false);
+
+    }
+
+    /**
+     * 成功結果のコンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param relativePath
+     *                               相対パス
+     * @param extension
+     *                               拡張子
+     * @param headers
+     *                               ヘッダ
+     * @param naming
+     *                               命名パターン
+     * @param fingerprint
+     *                               指紋
+     * @param year
+     *                               年
+     * @param sequenceFormulaMissing
+     *                               連番数式が欠けているか
+     */
+    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
+        final DaySheetNamingTypes naming, final String fingerprint, final Integer year,
+        final boolean sequenceFormulaMissing) {
+
+        this(relativePath, extension, headers, naming, fingerprint, year, sequenceFormulaMissing, List.of(), List.of(),
+            null, null, null);
+
+    }
+
+    /**
+     * 成功結果のコンストラクタ
+     *
+     * @since 0.1.0
+     *
+     * @param relativePath
+     *                                        相対パス
+     * @param extension
+     *                                        拡張子
+     * @param headers
+     *                                        ヘッダ
+     * @param naming
+     *                                        命名パターン
+     * @param fingerprint
+     *                                        指紋
+     * @param year
+     *                                        年
+     * @param sequenceFormulaMissing
+     *                                        連番数式が欠けているか
+     * @param sheetNames
+     *                                        全シート名
+     * @param daySheets
+     *                                        日シート
+     * @param sequenceFormulaMissingSheetName
+     *                                        最初の連番欠落シート名
+     * @param sequenceFormulaMissingRow
+     *                                        最初の連番欠落行
+     * @param sequenceFormulaMissingColumn
+     *                                        最初の連番欠落列
+     */
+    public DiaryTypeFileSurveyOutcome(final String relativePath, final String extension, final List<String> headers,
+        final DaySheetNamingTypes naming, final String fingerprint, final Integer year,
+        final boolean sequenceFormulaMissing, final List<String> sheetNames,
+        final List<DiaryExcelDaySheetModel> daySheets, final String sequenceFormulaMissingSheetName,
+        final Integer sequenceFormulaMissingRow, final Integer sequenceFormulaMissingColumn) {
+
+        this.success = true;
+        this.relativePath = relativePath;
+        this.extension = extension;
+        this.headers = headers;
+        this.naming = naming;
+        this.fingerprint = fingerprint;
+        this.year = year;
+        this.sequenceFormulaMissing = sequenceFormulaMissing;
+        this.errorMessage = null;
+        this.sheetNames = new ArrayList<>(sheetNames);
+        this.daySheets = new ArrayList<>(daySheets);
+        this.sequenceFormulaMissingSheetName = sequenceFormulaMissingSheetName;
+        this.sequenceFormulaMissingRow = sequenceFormulaMissingRow;
+        this.sequenceFormulaMissingColumn = sequenceFormulaMissingColumn;
 
     }
 
@@ -440,20 +440,6 @@ public class DiaryTypeFileSurveyOutcome {
     }
 
     /**
-     * 成功したかを返す。
-     *
-     * @since 0.1.0
-     *
-     * @return 成功なら true
-     */
-    public boolean isSuccess() {
-
-        final boolean result = this.success;
-        return result;
-
-    }
-
-    /**
      * 連番数式が欠けているかを返す。
      *
      * @since 0.1.0
@@ -463,6 +449,20 @@ public class DiaryTypeFileSurveyOutcome {
     public boolean isSequenceFormulaMissing() {
 
         final boolean result = this.sequenceFormulaMissing;
+        return result;
+
+    }
+
+    /**
+     * 成功したかを返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 成功なら true
+     */
+    public boolean isSuccess() {
+
+        final boolean result = this.success;
         return result;
 
     }

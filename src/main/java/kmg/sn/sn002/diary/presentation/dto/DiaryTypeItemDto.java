@@ -131,25 +131,25 @@ public class DiaryTypeItemDto {
      * @since 0.1.0
      *
      * @param id
-     *                                          タイプ ID
+     *                                    タイプ ID
      * @param daySheetNaming
-     *                                          日シート名パターンのキー
+     *                                    日シート名パターンのキー
      * @param headers
-     *                                          ヘッダ列
+     *                                    ヘッダ列
      * @param fileCount
-     *                                          ファイル数
+     *                                    ファイル数
      * @param yearFrom
-     *                                          年の最小
+     *                                    年の最小
      * @param yearTo
-     *                                          年の最大
+     *                                    年の最大
      * @param extensions
-     *                                          拡張子別件数
+     *                                    拡張子別件数
      * @param sampleFiles
-     *                                          サンプルファイル
+     *                                    サンプルファイル
      * @param sequenceFormulaMissingCount
-     *                                          連番数式が欠けているファイル数
+     *                                    連番数式が欠けているファイル数
      * @param sequenceFormulaMissingFiles
-     *                                          連番数式が欠けているファイル
+     *                                    連番数式が欠けているファイル
      */
     public DiaryTypeItemDto(final String id, final String daySheetNaming, final List<String> headers,
         final int fileCount, final Integer yearFrom, final Integer yearTo, final Map<String, Integer> extensions,
@@ -167,27 +167,27 @@ public class DiaryTypeItemDto {
      * @since 0.1.0
      *
      * @param id
-     *                                          タイプ ID
+     *                                    タイプ ID
      * @param daySheetNaming
-     *                                          日シート名パターンのキー
+     *                                    日シート名パターンのキー
      * @param headers
-     *                                          ヘッダ列
+     *                                    ヘッダ列
      * @param fileCount
-     *                                          ファイル数
+     *                                    ファイル数
      * @param yearFrom
-     *                                          年の最小
+     *                                    年の最小
      * @param yearTo
-     *                                          年の最大
+     *                                    年の最大
      * @param extensions
-     *                                          拡張子別件数
+     *                                    拡張子別件数
      * @param sampleFiles
-     *                                          サンプルファイル
+     *                                    サンプルファイル
      * @param sequenceFormulaMissingCount
-     *                                          連番数式が欠けているファイル数
+     *                                    連番数式が欠けているファイル数
      * @param sequenceFormulaMissingFiles
-     *                                          連番数式が欠けているファイル
+     *                                    連番数式が欠けているファイル
      * @param fileHints
-     *                                          問題ファイルの確認位置
+     *                                    問題ファイルの確認位置
      */
     public DiaryTypeItemDto(final String id, final String daySheetNaming, final List<String> headers,
         final int fileCount, final Integer yearFrom, final Integer yearTo, final Map<String, Integer> extensions,
@@ -237,20 +237,6 @@ public class DiaryTypeItemDto {
     }
 
     /**
-     * 問題ファイルの確認位置を返す。
-     *
-     * @since 0.1.0
-     *
-     * @return 確認位置
-     */
-    public List<DiaryTypeFileHintDto> getFileHints() {
-
-        final List<DiaryTypeFileHintDto> result = Collections.unmodifiableList(this.fileHints);
-        return result;
-
-    }
-
-    /**
      * ファイル数を返す。
      *
      * @since 0.1.0
@@ -260,6 +246,20 @@ public class DiaryTypeItemDto {
     public int getFileCount() {
 
         final int result = this.fileCount;
+        return result;
+
+    }
+
+    /**
+     * 問題ファイルの確認位置を返す。
+     *
+     * @since 0.1.0
+     *
+     * @return 確認位置
+     */
+    public List<DiaryTypeFileHintDto> getFileHints() {
+
+        final List<DiaryTypeFileHintDto> result = Collections.unmodifiableList(this.fileHints);
         return result;
 
     }

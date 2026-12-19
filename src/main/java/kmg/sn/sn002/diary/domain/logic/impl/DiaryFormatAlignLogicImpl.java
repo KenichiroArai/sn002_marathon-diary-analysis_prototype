@@ -58,6 +58,40 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
     private static final String STATUS_SUCCESS = "success"; //$NON-NLS-1$
 
     /**
+     * 指定状態の件数を数える。
+     *
+     * @since 0.1.0
+     *
+     * @param fileResults
+     *                    結果一覧
+     * @param status
+     *                    状態
+     *
+     * @return 件数
+     */
+    private static int countStatus(final List<DiaryFormatAlignFileResultModel> fileResults, final String status) {
+
+        int result = 0;
+
+        for (final DiaryFormatAlignFileResultModel fileResult : fileResults) {
+
+            /* 状態が一致するか */
+            if (KmgString.equals(fileResult.getStatus(), status)) {
+
+                // 一致する場合
+
+                // 件数を増やす
+                result++;
+
+            }
+
+        }
+
+        return result;
+
+    }
+
+    /**
      * Excel DAO
      *
      * @since 0.1.0
@@ -104,13 +138,17 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
         final int parallelism) {
 
         final DiaryFormatAlignResultModel           result;
-        final List<DiaryFormatAlignFileResultModel> fileResults
-            = this.alignFilesInParallel(rootDir, relativePaths, targetHeaders, targetColumnWidths, dryRun, parallelism);
+        final List<DiaryFormatAlignFileResultModel> fileResults = this.alignFilesInParallel(rootDir, relativePaths,
+            targetHeaders, targetColumnWidths, dryRun, parallelism);
 
-        final int plannedCount = this.countStatus(fileResults, DiaryFormatAlignLogicImpl.STATUS_PLANNED);
-        final int successCount = this.countStatus(fileResults, DiaryFormatAlignLogicImpl.STATUS_SUCCESS);
-        final int skippedCount = this.countStatus(fileResults, DiaryFormatAlignLogicImpl.STATUS_SKIPPED);
-        final int failedCount  = this.countStatus(fileResults, DiaryFormatAlignLogicImpl.STATUS_FAILED);
+        final int plannedCount = DiaryFormatAlignLogicImpl.countStatus(fileResults,
+            DiaryFormatAlignLogicImpl.STATUS_PLANNED);
+        final int successCount = DiaryFormatAlignLogicImpl.countStatus(fileResults,
+            DiaryFormatAlignLogicImpl.STATUS_SUCCESS);
+        final int skippedCount = DiaryFormatAlignLogicImpl.countStatus(fileResults,
+            DiaryFormatAlignLogicImpl.STATUS_SKIPPED);
+        final int failedCount  = DiaryFormatAlignLogicImpl.countStatus(fileResults,
+            DiaryFormatAlignLogicImpl.STATUS_FAILED);
 
         result = new DiaryFormatAlignResultModel(dryRun, null, fileResults, plannedCount, successCount, skippedCount,
             failedCount);
@@ -161,8 +199,8 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
 
             for (final String relativePath : relativePaths) {
 
-                final Path                    absolutePath = rootDir.resolve(relativePath);
-                final DiaryFormatAlignFileTask task        = new DiaryFormatAlignFileTask(this.excelDao, absolutePath,
+                final Path                     absolutePath = rootDir.resolve(relativePath);
+                final DiaryFormatAlignFileTask task         = new DiaryFormatAlignFileTask(this.excelDao, absolutePath,
                     relativePath, targetHeaders, targetColumnWidths, dryRun);
                 futures.add(executor.submit(task));
 
@@ -190,8 +228,8 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
 
                     }
 
-                    result.add(new DiaryFormatAlignFileResultModel(relativePath, DiaryFormatAlignLogicImpl.STATUS_FAILED,
-                        e.getClass().getSimpleName()));
+                    result.add(new DiaryFormatAlignFileResultModel(relativePath,
+                        DiaryFormatAlignLogicImpl.STATUS_FAILED, e.getClass().getSimpleName()));
                     break;
 
                 } catch (final ExecutionException e) {
@@ -202,8 +240,8 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
                     final Throwable cause   = e.getCause();
                     final String    message = cause.getMessage() == null ? cause.getClass().getSimpleName()
                         : cause.getMessage();
-                    result.add(new DiaryFormatAlignFileResultModel(relativePath, DiaryFormatAlignLogicImpl.STATUS_FAILED,
-                        message));
+                    result.add(new DiaryFormatAlignFileResultModel(relativePath,
+                        DiaryFormatAlignLogicImpl.STATUS_FAILED, message));
 
                 }
 
@@ -232,40 +270,6 @@ public class DiaryFormatAlignLogicImpl implements DiaryFormatAlignLogic {
     public Path backupRoot(final Path rootDir) throws IOException {
 
         final Path result = this.excelDao.backupRoot(rootDir);
-        return result;
-
-    }
-
-    /**
-     * 指定状態の件数を数える。
-     *
-     * @since 0.1.0
-     *
-     * @param fileResults
-     *                    結果一覧
-     * @param status
-     *                    状態
-     *
-     * @return 件数
-     */
-    private int countStatus(final List<DiaryFormatAlignFileResultModel> fileResults, final String status) {
-
-        int result = 0;
-
-        for (final DiaryFormatAlignFileResultModel fileResult : fileResults) {
-
-            /* 状態が一致するか */
-            if (KmgString.equals(fileResult.getStatus(), status)) {
-
-                // 一致する場合
-
-                // 件数を増やす
-                result++;
-
-            }
-
-        }
-
         return result;
 
     }
