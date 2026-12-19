@@ -2,7 +2,8 @@ Option Explicit
 
 ' 各日シートの「連番」列の 2 行目以降へ =COUNTIF(カテゴリ$2:カテゴリ行,カテゴリ行) を設定する。
 ' 列はヘッダ名（連番・カテゴリ）で解決する。
-' 数式または値が既にあるセルは変更しない。変更があったブックだけ保存する（SVN の無用な差分を避ける）。
+' 数式があるセルは上書きしない。値が数値または空のセルは COUNTIF 式で上書きする（文字列など他の値は変更しない）。
+' 変更があったブックだけ保存する（SVN の無用な差分を避ける）。
 
 Public Sub FillSequenceCountif()
     Dim rootPath As String
@@ -176,7 +177,7 @@ Private Function FillWorkbookSequence(ByVal wb As Workbook) As Long
 End Function
 
 ' 連番・カテゴリのヘッダがあるシートのみ、連番列 2 行目以降の未設定セルへ COUNTIF 式を設定する。
-' 数式または値が既にあるセルは変更しない。変更したセル数を返す。
+' 数式があるセルは変更しない。値が数値または空のセルは上書きする。変更したセル数を返す。
 Private Function FillSheetSequence(ByVal ws As Worksheet) As Long
     Dim sequenceCol As Long
     Dim categoryCol As Long
@@ -211,7 +212,9 @@ Private Function FillSheetSequence(ByVal ws As Worksheet) As Long
     FillSheetSequence = changed
 End Function
 
-' セルが未設定（数式なし・値が空）か。エラー値は設定済みとして扱う
+' セルへ COUNTIF を設定してよいか。
+' 数式がある場合は False（上書きしない）。数式がなく、値が空または数値の場合は True。
+' 文字列・日付・エラー値などその他の値は False（上書きしない）。
 Private Function IsCellUnset(ByVal cell As Range) As Boolean
     Dim cellVal As Variant
 
@@ -221,9 +224,17 @@ Private Function IsCellUnset(ByVal cell As Range) As Boolean
     cellVal = cell.Value
     If IsError(cellVal) Then Exit Function
     If IsNull(cellVal) Then Exit Function
-    If Len(CStr(cellVal)) > 0 Then Exit Function
 
-    IsCellUnset = True
+    Select Case VarType(cellVal)
+        Case vbEmpty
+            IsCellUnset = True
+        Case vbDouble, vbSingle, vbInteger, vbLong, vbCurrency, vbDecimal
+            ' 数値は上書き対象
+            IsCellUnset = True
+        Case vbString
+            ' 空文字のみ未設定として扱う
+            If Len(cellVal) = 0 Then IsCellUnset = True
+    End Select
 End Function
 
 ' 最終行: A 列（番号）の最終行と UsedRange 最終行の大きい方
