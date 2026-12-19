@@ -7,7 +7,7 @@ Spring Boot / Next.js のビルド対象外で、jar や画面からは配信・
 
 | 手段 | 向き | 入口 |
 | --- | --- | --- |
-| Java `diaryformat` | 一括・再現性のある揃え（REST） | `/diary/format/` |
+| Java フォーマット揃え | 一括・再現性のある揃え（REST） | `/diary/format/` |
 | 本フォルダの VBA | Excel 上でのフォルダ単位の手元処理 | VBE へインポートして実行 |
 
 ヘッダ正規化・時間／連番数式・合計数式などは双方で近い動きを目指すが、実装は並存である。
@@ -27,7 +27,7 @@ vba/
     OrganizeFolderExcels.bas   # 日・月シートの整理と数式補完
 ```
 
-推奨の手元実行順: `convert` → `focus` → `organize`（または Java `diaryformat`）。
+推奨の手元実行順: `convert` → `focus` → `organize`（または Java フォーマット揃え）。
 
 ### convert — `ConvertXlsToXlsm`
 
@@ -40,7 +40,7 @@ vba/
 - 指定フォルダ配下の Excel を再帰処理し、各ワークシートの表示・選択を A1 に揃える
 - ウィンドウ枠の固定がある場合はいったん解除して A1 へスクロール／選択し、元の固定位置へ戻す
 - `管理.xlsx` およびマクロ実行中の自身のブックはスキップする
-- フォーマット統一（`organize` や Java `diaryformat`）の前準備として使う
+- フォーマット統一（`organize` や Java フォーマット揃え）の前準備として使う
 
 ### formula — `FillSequenceCountif`
 

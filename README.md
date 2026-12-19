@@ -151,8 +151,7 @@ pom.xml
 .env.example
 src/main/java/kmg/sn/sn002/
   Sn002Application.java
-  diary/                     # フォーマットタイプ洗い出し
-  diaryformat/               # 最新タイプへの Excel 揃え
+  diary/                     # 日記の Excel 全般（タイプ洗い出し、最新タイプへの Excel 揃え）
   infrastructure/            # 共通（.env 読込、メッセージ）
 src/main/resources/
   application.yml

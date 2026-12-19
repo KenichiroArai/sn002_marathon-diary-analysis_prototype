@@ -36,7 +36,7 @@ src/main/java/kmg/sn/sn002/
   infrastructure/            # 共通（業務を知らない汎用ユーティリティ。全機能で共有）
     types/msg/               # メッセージの種類（Sn002GenMsgTypes、Sn002LogMsgTypes、Sn002ValMsgTypes）
     context/                 # メッセージリソース（KmgMessageSource を継承した Sn002MessageSource）
-  diary/                     # 機能パッケージ（フォーマットタイプ洗い出し。新規機能も同じ 5 層）
+  diary/                     # 機能パッケージ（日記の Excel 全般。タイプ洗い出し、フォーマット揃え。新規機能も同じ 5 層に追加）
     presentation/            # Web や REST API などの入出力層
       controller/            # REST コントローラ
       service/               # application に求めるサービス（実装は application）
@@ -73,13 +73,13 @@ vba/                         # ローカル Excel 用マクロ（ビルド対象
   convert/                   # xls/xlsx → xlsm（ConvertXlsToXlsm.bas）
 ```
 
-`vba/` は `frontend/` と同様にプロジェクト直下の付属ディレクトリであり、Maven / jar / 画面配信の対象外である。Excel 上で手動インポートして使う。Java の `diaryformat`（一括揃え）と役割は並存する。
+`vba/` は `frontend/` と同様にプロジェクト直下の付属ディレクトリであり、Maven / jar / 画面配信の対象外である。Excel 上で手動インポートして使う。Java のフォーマット揃え（`diary` の `DiaryFormat*`。一括揃え）と役割は並存する。
 
 機能に閉じた汎用処理だけなら、その機能パッケージ内に `infrastructure/` を置いてもよい。全機能で共有するものはルート直下の `infrastructure/` に置く。
 
 ## パッケージ構成のルール
 
-- `kmg.sn.sn002` の直下に、共通の `infrastructure/` と機能パッケージ（`diary`、`diaryformat`、将来の `analysis` など）を置く
+- `kmg.sn.sn002` の直下に、共通の `infrastructure/` と機能パッケージ（日記関連は `diary` に集約する）を置く。画面・ユースケースの違いは、クラス名の接頭辞（`DiaryType*`、`DiaryFormat*`、将来の `DiaryFile*`、`DiaryAnalysis*`、`DiaryCheck*`）とコントローラで分ける。日記とは別の業務領域ができたときだけ、新しい機能パッケージを足す
 - 各機能パッケージは次の 5 層で構成する（機能固有の `repository/` は機能パッケージ内に置く）
 
 | 層 | 役割 |
@@ -266,7 +266,7 @@ flowchart LR
 - 本番: Next.js を静的エクスポート（`output: "export"`）し、`frontend/out` を `target/classes/static` にコピーして jar に同梱する
 - 開発: Next.js の開発サーバー（3000）から `/api/**` を Spring Boot（8080）に転送する（`frontend/next.config.ts` の rewrites）。CORS 設定は不要
 - API のパスは `/api/{機能名}/...` とする（例: `/api/diary/types`）
-- フロントエンドの `src/features/` 配下のフォルダ名は、バックエンドの機能パッケージ名と揃える
+- フロントエンドの `src/features/` 配下のフォルダ名は、API パス `/api/diary/<画面>` の画面名と対応させる（例: `features/diary-format` と `/api/diary/format/...`）
 - 画面側のルール・構成の詳細は [frontend/AGENTS.md](./frontend/AGENTS.md) に従う
 - 静的エクスポートのため、Next.js のサーバー機能（API Routes、Server Actions、動的なサーバーサイドレンダリングなど）は使わない
 

@@ -234,10 +234,8 @@ public class ArchitectureTest {
         // 処理の流れは presentation → application → domain → repository、依存はその逆とする
         final ArchRule testRule = Architectures.layeredArchitecture().consideringOnlyDependenciesInLayers()
             .layer("EntryPoint").definedBy(ArchitectureTest.ROOT_PACKAGE).layer("Presentation")
-            .definedBy("..diary.presentation..", "..diaryformat.presentation..")
-            .layer("Application").definedBy("..diary.application..", "..diaryformat.application..").layer("Domain")
-            .definedBy("..diary.domain..", "..diaryformat.domain..").layer("Repository")
-            .definedBy("..diary.repository..", "..diaryformat.repository..")
+            .definedBy("..diary.presentation..").layer("Application").definedBy("..diary.application..")
+            .layer("Domain").definedBy("..diary.domain..").layer("Repository").definedBy("..diary.repository..")
             .optionalLayer("Infrastructure").definedBy("kmg.sn.sn002.infrastructure..").whereLayer("EntryPoint")
             .mayNotBeAccessedByAnyLayer().whereLayer("Presentation").mayOnlyBeAccessedByLayers("Application")
             .whereLayer("Application").mayOnlyBeAccessedByLayers("Domain").whereLayer("Domain")
@@ -266,8 +264,8 @@ public class ArchitectureTest {
 
         /* 準備 */
         final ArchRule testRule = ArchRuleDefinition.noClasses().that()
-            .resideInAnyPackage("..diary..logic..", "..diaryformat..logic..").should().dependOnClassesThat()
-            .resideInAnyPackage("..diary..service..", "..diaryformat..service..")
+            .resideInAPackage("..diary..logic..").should().dependOnClassesThat()
+            .resideInAPackage("..diary..service..")
             .allowEmptyShould(true);
 
         /* テスト対象の実行 */

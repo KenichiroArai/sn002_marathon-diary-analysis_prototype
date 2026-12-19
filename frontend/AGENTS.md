@@ -44,7 +44,7 @@ src/
     page.tsx                 # /
     globals.css              # CSS 変数と要素の共通スタイル（全体に効くものだけ）
   features/
-    diary-format/            # 機能名はバックエンドの機能パッケージ名と揃える
+    diary-format/            # 機能名は API パス（/api/diary/<画面>）の画面名と対応させる
       index.ts               # 機能の公開窓口。機能の外からはここだけを import する
       api/                   # データ取得（apiClient 経由。例: fetchDiaryTypes）
       model/                 # 型と（必要なら）zod スキーマ、表示条件の型
@@ -168,7 +168,7 @@ npm run build         # 静的エクスポート（out/）
 - [ ] 構成ルール（`features/` 単位、依存の向き、コンポーネントのフォルダ構成）の順守。新規・改修は目標構成に寄せていること
 - [ ] TypeScript のコーディングルール（戻り値 `result`、読まれない初期代入は書かない、ローカル変数は直前・最小スコープで未使用初期化なし（`result` は先頭）、コンポーネントの `return` は描画だけ）の順守
 - [ ] API は相対パス `/api/...` と共有クライアント経由であること
-- [ ] バックエンドの機能パッケージ名・API パスとの対応を確認
+- [ ] バックエンドの API パス（/api/diary/<画面>）との対応を確認
 - [ ] ルートの [AGENTS.md](../AGENTS.md) と README への影響を確認
 
 ## やってはいけないこと
