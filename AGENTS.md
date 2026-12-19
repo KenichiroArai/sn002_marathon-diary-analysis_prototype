@@ -25,7 +25,7 @@ Cursor / Codex / Claude Code など複数ツールで共通利用する。
 
 ## ディレクトリ構成
 
-現行の `sample` は配線確認用の最小実装であり、サービスインタフェースが `application` に置かれているなど、後述の DIP（目標規約）には未対応である。新規・改修は目標の 5 層 + DIP に従う。
+新規・改修は目標の 5 層 + DIP に従う。
 
 ```text
 pom.xml
@@ -36,7 +36,7 @@ src/main/java/kmg/sn/sn002/
   infrastructure/            # 共通（業務を知らない汎用ユーティリティ。全機能で共有）
     types/msg/               # メッセージの種類（Sn002GenMsgTypes、Sn002LogMsgTypes、Sn002ValMsgTypes）
     context/                 # メッセージリソース（KmgMessageSource を継承した Sn002MessageSource）
-  sample/                    # 機能パッケージ（配線確認用のサンプル。新規機能も同じ 5 層）
+  diary/                     # 機能パッケージ（フォーマットタイプ洗い出し。新規機能も同じ 5 層）
     presentation/            # Web や REST API などの入出力層
       controller/            # REST コントローラ
       service/               # application に求めるサービス（実装は application）
@@ -79,7 +79,7 @@ vba/                         # ローカル Excel 用マクロ（ビルド対象
 
 ## パッケージ構成のルール
 
-- `kmg.sn.sn002` の直下に、共通の `infrastructure/` と機能パッケージ（`sample`、将来の `diary`、`analysis` など）を置く
+- `kmg.sn.sn002` の直下に、共通の `infrastructure/` と機能パッケージ（`diary`、`diaryformat`、将来の `analysis` など）を置く
 - 各機能パッケージは次の 5 層で構成する（機能固有の `repository/` は機能パッケージ内に置く）
 
 | 層 | 役割 |
@@ -90,7 +90,7 @@ vba/                         # ローカル Excel 用マクロ（ビルド対象
 | `infrastructure/` | 業務やドメインを知らない、他の層に依存しない汎用のユーティリティ（メッセージの取得など） |
 | `repository/` | 外部 API とファイル・DB へのアクセス（DAO）のデータアクセス層 |
 
-- 新しい業務機能は `sample/` と同じ 5 層パターンで追加する
+- 新しい業務機能は `diary/` と同じ 5 層パターンで追加する
 - 各層の処理を受け持つクラスは、後述の「サービスとロジック」に従って `service/` か `logic/` にまとめる。データ系の型は後述の「データ系の型」に従って `model/`、`dto/`、`types/` にまとめる。データアクセスは後述の「外部 API と DAO」に従って `api/` か `dao/` にまとめる
 - `controller/` のように、フレームワーク（Spring など）に固有のものや、各層で使わない種類のものは、役割の分かるパッケージ名でそのまま置く
 - 中身のないパッケージには、Git で消えないように Javadoc 付きの `package-info.java` を置く
@@ -265,7 +265,7 @@ flowchart LR
 
 - 本番: Next.js を静的エクスポート（`output: "export"`）し、`frontend/out` を `target/classes/static` にコピーして jar に同梱する
 - 開発: Next.js の開発サーバー（3000）から `/api/**` を Spring Boot（8080）に転送する（`frontend/next.config.ts` の rewrites）。CORS 設定は不要
-- API のパスは `/api/{機能名}/...` とする（例: `/api/sample/hello`）
+- API のパスは `/api/{機能名}/...` とする（例: `/api/diary/types`）
 - フロントエンドの `src/features/` 配下のフォルダ名は、バックエンドの機能パッケージ名と揃える
 - 画面側のルール・構成の詳細は [frontend/AGENTS.md](./frontend/AGENTS.md) に従う
 - 静的エクスポートのため、Next.js のサーバー機能（API Routes、Server Actions、動的なサーバーサイドレンダリングなど）は使わない

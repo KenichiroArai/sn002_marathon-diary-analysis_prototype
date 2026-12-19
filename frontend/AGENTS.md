@@ -19,7 +19,7 @@ Cursor / Codex / Claude Code など複数ツールで共通利用する。
 ## プロジェクト概要
 
 - **役割**: マラソン日記分析のプロトタイプの画面。Next.js の静的エクスポートを Spring Boot の jar に同梱して配信する
-- **ルート**: `/`（現状はサンプルの Hello）。機能追加時は `app/<ルート>/page.tsx` と `features/<機能名>/` を対で作る
+- **ルート**: `/`（機能ハブ）、`/diary/format/`（日記フォーマット揃え）。機能追加時は `app/<ルート>/page.tsx` と `features/<機能名>/` を対で作る
 - **バックエンド**: 同じリポジトリの Spring Boot（REST API。パスは `/api/{機能名}/...`）
 - **データ**: 画面は REST API の読み取りが中心。API の呼び出しは同一オリジンの相対パス（`/api/...`）で行い、Spring Boot の絶対 URL は書かない
 - **公開**: 本番は `output: "export"` の静的ファイルを jar の `static/` に同梱。開発時は Next.js（3000）が `/api/**` を Spring Boot（8080、または環境変数 `BACKEND_URL`）へ転送する
@@ -36,7 +36,7 @@ Cursor / Codex / Claude Code など複数ツールで共通利用する。
 
 バックエンドの「機能パッケージ + 層」に合わせ、`src/` も機能（feature）単位で構成する。
 
-現行の `src/components/`・`src/lib/api/`・`src/types/`・`src/features/sample/HelloMessage.tsx` などは簡素な暫定構成である。新規追加・改修は次の目標構成に寄せる。
+新規追加・改修は次の目標構成に寄せる。
 
 ```text
 src/
@@ -44,9 +44,9 @@ src/
     page.tsx                 # /
     globals.css              # CSS 変数と要素の共通スタイル（全体に効くものだけ）
   features/
-    sample/                  # 機能名はバックエンドの機能パッケージ名と揃える
+    diary-format/            # 機能名はバックエンドの機能パッケージ名と揃える
       index.ts               # 機能の公開窓口。機能の外からはここだけを import する
-      api/                   # データ取得（apiClient 経由。例: fetchHello）
+      api/                   # データ取得（apiClient 経由。例: fetchDiaryTypes）
       model/                 # 型と（必要なら）zod スキーマ、表示条件の型
       constants/             # ラベル、色などの定数
       lib/                   # 純粋関数。関連するものはサブフォルダにまとめてよい
@@ -60,7 +60,7 @@ src/
     types/                   # 汎用の型
   config/                    # サイト名などの設定（必要になったら追加）
 tests/                       # Vitest テスト（導入後。src/ をミラー）
-  features/sample/
+  features/diary-format/
     api/
     components/
     hooks/
@@ -138,11 +138,11 @@ export function statValue(stat: Stat | undefined, metric: Metric): number {
 
 ```tsx
 // 望ましくない形式:
-return <HelloMessage title={buildTitle(options)} />;
+return <DiaryTypeSurvey title={buildTitle(options)} />;
 
 // 望ましい形式:
 const title = buildTitle(options);
-return <HelloMessage title={title} />;
+return <DiaryTypeSurvey title={title} />;
 ```
 
 ## ビルド・テスト

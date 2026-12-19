@@ -92,8 +92,6 @@ java -jar target/sn002_marathon-diary-analysis_prototype-0.1.0.jar
 | --- | --- | --- |
 | GET | `/api/diary/types` | マラソン日記 Excel のフォーマットタイプ洗い出し（`?refresh=true` で再走査） |
 | POST | `/api/diary/format/align` | 最新タイプへ Excel を揃える（dry-run / バックアップ / 適用） |
-| GET | `/api/sample/hello` | サンプル挨拶（`{"message":"Hello World"}`） |
-
 ### 画面ルート
 
 | パス | 内容 |
@@ -155,7 +153,6 @@ src/main/java/kmg/sn/sn002/
   Sn002Application.java
   diary/                     # フォーマットタイプ洗い出し
   diaryformat/               # 最新タイプへの Excel 揃え
-  sample/                    # 配線確認用のサンプル
   infrastructure/            # 共通（.env 読込、メッセージ）
 src/main/resources/
   application.yml
@@ -163,7 +160,6 @@ frontend/                    # Next.js（App Router）+ TypeScript
   src/app/
   src/features/home/         # トップ
   src/features/diary-format/ # 判別＋揃えワークフロー
-  src/features/sample/
 vba/                         # ローカル Excel 用マクロ（ビルド対象外）
   organize/                  # フォルダ整理
   convert/                   # xls/xlsx → xlsm
