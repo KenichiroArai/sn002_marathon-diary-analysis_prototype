@@ -5,14 +5,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import kmg.core.infrastructure.type.KmgString;
-import kmg.core.infrastructure.utils.KmgListUtils;
+import kmg.sn.sn002.diary.presentation.dto.DiaryFormatBackupResponse;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
@@ -88,17 +87,87 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * @since 0.1.0
+     */
+    @Override
+    public DiaryFormatAlignResponse apply(final DiaryFormatAlignRequest request) {
+
+        final DiaryFormatAlignResponse result = this.align(request, false);
+        return result;
+
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 0.1.0
+     */
+    @Override
+    public DiaryFormatBackupResponse backup() {
+
+        DiaryFormatBackupResponse result;
+        final Path                rootDir = this.properties.getRootDir();
+
+        /* ルートが未設定か */
+        if (rootDir == null) {
+
+            // 未設定の場合
+
+            // 失敗を返す
+            result = new DiaryFormatBackupResponse(null, "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-1$
+            return result;
+
+        }
+
+        try {
+
+            final Path   backupPath     = this.alignLogic.backupRoot(rootDir);
+            final String backupPathText = backupPath.toString();
+            DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: バックアップ完了 dest={}", backupPathText); //$NON-NLS-1$
+            result = new DiaryFormatBackupResponse(backupPathText, null);
+
+        } catch (final IOException caught) {
+
+            // 失敗の場合
+
+            // 失敗を返す
+            DiaryFormatServiceImpl.LOGGER.warn("フォーマット揃え: バックアップ失敗 rootDir={}", rootDir, caught); //$NON-NLS-1$
+            result = new DiaryFormatBackupResponse(null, caught.getMessage());
+
+        }
+
+        return result;
+
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 0.1.0
+     */
+    @Override
+    public DiaryFormatAlignResponse plan(final DiaryFormatAlignRequest request) {
+
+        final DiaryFormatAlignResponse result = this.align(request, true);
+        return result;
+
+    }
+
+    /**
      * 日記 Excel を基準タイプのヘッダへ揃える。
      *
      * @since 0.1.0
      *
      * @param request
      *                リクエスト
+     * @param dryRun
+     *                適用せず予定だけ返すか
      *
      * @return レスポンス
      */
-    @Override
-    public DiaryFormatAlignResponse align(final DiaryFormatAlignRequest request) {
+    private DiaryFormatAlignResponse align(final DiaryFormatAlignRequest request, final boolean dryRun) {
 
         final DiaryFormatAlignResponse result;
         final Path                     rootDir = this.properties.getRootDir();
@@ -111,52 +180,25 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
             // 失敗だけ返す
             final DiaryFormatAlignFileResultDto fileResult
                 = new DiaryFormatAlignFileResultDto("", "failed", "MARATHON_DIARY_ROOT_DIR が未設定です"); //$NON-NLS-2$ //$NON-NLS-3$
-            result = new DiaryFormatAlignResponse(request.isDryRun(), null, List.of(fileResult), 0, 0, 0, 1);
+            result = new DiaryFormatAlignResponse(dryRun, List.of(fileResult), 0, 0, 0, 1);
             return result;
 
         }
 
-        /* バックアップするか */
-        String backupPathText = null;
-
-        if (request.isBackup()) {
-
-            // バックアップする場合
-
-            try {
-
-                final Path backupPath = this.alignLogic.backupRoot(rootDir);
-                backupPathText = backupPath.toString();
-                DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: バックアップ完了 dest={}", backupPathText); //$NON-NLS-1$
-
-            } catch (final IOException caught) {
-
-                // 失敗の場合
-
-                // 失敗だけ返す
-                final DiaryFormatAlignFileResultDto fileResult
-                    = new DiaryFormatAlignFileResultDto("", "failed", caught.getMessage()); //$NON-NLS-2$
-                result = new DiaryFormatAlignResponse(request.isDryRun(), null, List.of(fileResult), 0, 0, 0, 1);
-                return result;
-
-            }
-
-        }
-
         /* 対象パスを解決する */
-        final List<String>  relativePaths      = this.resolveRelativePaths(request);
+        final List<String>  relativePaths      = new ArrayList<>(new LinkedHashSet<>(request.getPaths()));
         final List<String>  targetHeaders      = this.resolveTargetHeaders();
         final List<Integer> targetColumnWidths = this.resolveTargetColumnWidths(rootDir, targetHeaders.size());
 
         final int parallelism = this.properties.getParallelism();
         DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: 開始 dryRun={} files={} parallelism={}",
-            Boolean.valueOf(request.isDryRun()), Integer.valueOf(relativePaths.size()), Integer.valueOf(parallelism));
+            Boolean.valueOf(dryRun), Integer.valueOf(relativePaths.size()), Integer.valueOf(parallelism));
 
         final DiaryFormatAlignResultModel aligned = this.alignLogic.align(rootDir, relativePaths, targetHeaders,
-            targetColumnWidths, request.isDryRun(), parallelism);
+            targetColumnWidths, dryRun, parallelism);
 
         /* 適用後か */
-        if (!request.isDryRun()) {
+        if (!dryRun) {
 
             // 適用の場合
 
@@ -165,69 +207,10 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
 
         }
 
-        result = this.toResponse(request.isDryRun(), backupPathText, aligned);
+        result = this.toResponse(dryRun, aligned);
         DiaryFormatServiceImpl.LOGGER.info("フォーマット揃え: 完了 planned={} success={} skipped={} failed={}",
             Integer.valueOf(result.getPlannedCount()), Integer.valueOf(result.getSuccessCount()),
             Integer.valueOf(result.getSkippedCount()), Integer.valueOf(result.getFailedCount()));
-        return result;
-
-    }
-
-    /**
-     * リクエストから相対パス一覧を解決する。
-     *
-     * @since 0.1.0
-     *
-     * @param request
-     *                リクエスト
-     *
-     * @return 相対パス一覧
-     */
-    private List<String> resolveRelativePaths(final DiaryFormatAlignRequest request) {
-
-        final List<String> result;
-        final Set<String>  paths = new LinkedHashSet<>();
-
-        /* パス指定があるか */
-        if (KmgListUtils.isNotEmpty(request.getPaths())) {
-
-            // ある場合
-
-            // そのまま使う
-            paths.addAll(request.getPaths());
-
-        }
-
-        /* タイプ ID があるか */
-        if (KmgListUtils.isNotEmpty(request.getTypeIds())) {
-
-            // ある場合
-
-            // sampleFiles を展開する
-            final DiaryTypesResponse types = this.diaryTypeService.getTypes();
-
-            for (final String typeId : request.getTypeIds()) {
-
-                for (final DiaryTypeItemDto item : types.getTypes()) {
-
-                    /* ID が一致するか */
-                    if (KmgString.equals(item.getId(), typeId)) {
-
-                        // 一致する場合
-
-                        // sampleFiles を足す
-                        paths.addAll(item.getSampleFiles());
-                        break;
-
-                    }
-
-                }
-
-            }
-
-        }
-
-        result = new ArrayList<>(paths);
         return result;
 
     }
@@ -343,16 +326,13 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
      * @since 0.1.0
      *
      * @param dryRun
-     *                       dry-run か
-     * @param backupPathText
-     *                       バックアップ先
+     *                dry-run か
      * @param aligned
-     *                       業務結果
+     *                業務結果
      *
      * @return レスポンス
      */
-    private DiaryFormatAlignResponse toResponse(final boolean dryRun, final String backupPathText,
-        final DiaryFormatAlignResultModel aligned) {
+    private DiaryFormatAlignResponse toResponse(final boolean dryRun, final DiaryFormatAlignResultModel aligned) {
 
         final List<DiaryFormatAlignFileResultDto> dtoResults = new ArrayList<>();
 
@@ -363,7 +343,7 @@ public class DiaryFormatServiceImpl implements DiaryFormatService {
 
         }
 
-        final DiaryFormatAlignResponse result = new DiaryFormatAlignResponse(dryRun, backupPathText, dtoResults,
+        final DiaryFormatAlignResponse result = new DiaryFormatAlignResponse(dryRun, dtoResults,
             aligned.getPlannedCount(), aligned.getSuccessCount(), aligned.getSkippedCount(), aligned.getFailedCount());
         return result;
 

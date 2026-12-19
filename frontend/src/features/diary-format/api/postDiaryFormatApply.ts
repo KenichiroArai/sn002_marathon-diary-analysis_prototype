@@ -6,15 +6,15 @@ import type {
 } from "../model/diaryFormatAlign";
 
 /**
- * フォーマット揃えを実行する。
+ * フォーマット揃えを原本へ適用する。
  */
-export async function postDiaryFormatAlign(
+export async function postDiaryFormatApply(
   request: DiaryFormatAlignRequest,
 ): Promise<DiaryFormatAlignResponse> {
   let result: DiaryFormatAlignResponse;
 
   /* リクエスト送信 */
-  result = await apiPost<DiaryFormatAlignResponse>("/api/diary/format/align", request);
+  result = await apiPost<DiaryFormatAlignResponse>("/api/diary/format/apply", request);
 
   return result;
 }

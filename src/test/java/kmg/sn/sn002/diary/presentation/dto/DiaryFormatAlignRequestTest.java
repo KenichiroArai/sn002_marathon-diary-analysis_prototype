@@ -39,15 +39,12 @@ public class DiaryFormatAlignRequestTest {
 
         /* 準備 */
         final List<String>            paths      = new java.util.ArrayList<>(List.of("a.xlsx"));
-        final List<String>            typeIds    = new java.util.ArrayList<>(List.of("T0"));
-        final DiaryFormatAlignRequest testTarget = new DiaryFormatAlignRequest(false, false, paths, typeIds);
+        final DiaryFormatAlignRequest testTarget = new DiaryFormatAlignRequest(paths);
 
         paths.add("b.xlsx");
-        typeIds.add("T1");
 
         /* 検証の実施 */
         Assertions.assertEquals(List.of("a.xlsx"), testTarget.getPaths());
-        Assertions.assertEquals(List.of("T0"), testTarget.getTypeIds());
 
     }
 
@@ -60,13 +57,10 @@ public class DiaryFormatAlignRequestTest {
     public void testConstructor_semiNullLists() {
 
         /* 準備 */
-        final DiaryFormatAlignRequest testTarget = new DiaryFormatAlignRequest(true, true, null, null);
+        final DiaryFormatAlignRequest testTarget = new DiaryFormatAlignRequest(null);
 
         /* 検証の実施 */
-        Assertions.assertTrue(testTarget.isDryRun());
-        Assertions.assertTrue(testTarget.isBackup());
         Assertions.assertTrue(testTarget.getPaths().isEmpty());
-        Assertions.assertTrue(testTarget.getTypeIds().isEmpty());
 
     }
 

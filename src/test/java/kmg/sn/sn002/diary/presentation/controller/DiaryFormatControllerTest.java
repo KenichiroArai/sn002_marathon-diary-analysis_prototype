@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import kmg.sn.sn002.diary.presentation.dto.DiaryFormatAlignFileResultDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryFormatAlignResponse;
+import kmg.sn.sn002.diary.presentation.dto.DiaryFormatBackupResponse;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeBaselineDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeFileHintDto;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypeItemDto;
@@ -117,7 +118,7 @@ public class DiaryFormatControllerTest {
     }
 
     /**
-     * align のテスト - 正常系
+     * apply のテスト - 正常系
      *
      * @since 0.1.0
      *
@@ -125,23 +126,94 @@ public class DiaryFormatControllerTest {
      *                   MockMvc 失敗
      */
     @Test
-    public void testAlign_normal() throws Exception {
+    public void testApply_normal() throws Exception {
+
+        /* 期待値の定義 */
+        final int expectedStatus = 200;
+
+        /* 準備 */
+        final DiaryFormatAlignFileResultDto fileResult = new DiaryFormatAlignFileResultDto("a.xlsx", "success", "ok");
+        final DiaryFormatAlignResponse      response   = new DiaryFormatAlignResponse(false, List.of(fileResult), 0, 1,
+            0, 0);
+        Mockito.when(this.diaryFormatService.apply(ArgumentMatchers.any())).thenReturn(response);
+
+        final String body = """
+            {"paths":["a.xlsx"]}
+            """;
+
+        /* テスト対象の実行 */
+        final MvcResult testResult = this.mockMvc.perform(MockMvcRequestBuilders.post("/api/diary/format/apply")
+            .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
+
+        /* 検証の準備 */
+        final int    actualStatus  = testResult.getResponse().getStatus();
+        final String actualContent = testResult.getResponse().getContentAsString();
+
+        /* 検証の実施 */
+        Assertions.assertEquals(expectedStatus, actualStatus, "ステータスが一致しません");
+        Assertions.assertTrue(actualContent.contains("\"successCount\":1"), "successCount がありません");
+        Mockito.verify(this.diaryFormatService, Mockito.never()).plan(ArgumentMatchers.any());
+
+    }
+
+    /**
+     * backup のテスト - 正常系
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   MockMvc 失敗
+     */
+    @Test
+    public void testBackup_normal() throws Exception {
+
+        /* 期待値の定義 */
+        final int expectedStatus = 200;
+
+        /* 準備 */
+        final DiaryFormatBackupResponse response = new DiaryFormatBackupResponse("D:/diary_backup", null);
+        Mockito.when(this.diaryFormatService.backup()).thenReturn(response);
+
+        /* テスト対象の実行 */
+        final MvcResult testResult
+            = this.mockMvc.perform(MockMvcRequestBuilders.post("/api/diary/format/backup")).andReturn();
+
+        /* 検証の準備 */
+        final int    actualStatus  = testResult.getResponse().getStatus();
+        final String actualContent = testResult.getResponse().getContentAsString();
+
+        /* 検証の実施 */
+        Assertions.assertEquals(expectedStatus, actualStatus, "ステータスが一致しません");
+        Assertions.assertTrue(actualContent.contains("\"backupPath\":\"D:/diary_backup\""), "backupPath がありません");
+
+    }
+
+    /**
+     * plan のテスト - 正常系
+     *
+     * @since 0.1.0
+     *
+     * @throws Exception
+     *                   MockMvc 失敗
+     */
+    @Test
+    public void testPlan_normal() throws Exception {
 
         /* 期待値の定義 */
         final int expectedStatus = 200;
 
         /* 準備 */
         final DiaryFormatAlignFileResultDto fileResult = new DiaryFormatAlignFileResultDto("a.xlsx", "planned", "ok");
-        final DiaryFormatAlignResponse      response   = new DiaryFormatAlignResponse(true, null, List.of(fileResult),
-            1, 0, 0, 0);
-        Mockito.when(this.diaryFormatService.align(ArgumentMatchers.any())).thenReturn(response);
+        final DiaryFormatAlignResponse      response   = new DiaryFormatAlignResponse(true, List.of(fileResult), 1, 0,
+            0, 0);
+        Mockito.when(this.diaryFormatService.plan(ArgumentMatchers.any())).thenReturn(response);
 
         final String body = """
-            {"dryRun":true,"backup":false,"paths":["a.xlsx"],"typeIds":[]}
+            {"paths":["a.xlsx"]}
             """;
 
         /* テスト対象の実行 */
-        final MvcResult testResult = this.mockMvc.perform(MockMvcRequestBuilders.post("/api/diary/format/align")
+        final MvcResult testResult = this.mockMvc.perform(MockMvcRequestBuilders.post("/api/diary/format/plan")
             .contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
 
         /* 検証の準備 */
@@ -152,6 +224,7 @@ public class DiaryFormatControllerTest {
         Assertions.assertEquals(expectedStatus, actualStatus, "ステータスが一致しません");
         Assertions.assertTrue(actualContent.contains("\"plannedCount\":1"), "plannedCount がありません");
         Assertions.assertTrue(actualContent.contains("\"path\":\"a.xlsx\""), "path がありません");
+        Mockito.verify(this.diaryFormatService, Mockito.never()).apply(ArgumentMatchers.any());
 
     }
 

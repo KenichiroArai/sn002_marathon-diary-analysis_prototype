@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import kmg.sn.sn002.diary.presentation.dto.DiaryFormatAlignRequest;
 import kmg.sn.sn002.diary.presentation.dto.DiaryFormatAlignResponse;
+import kmg.sn.sn002.diary.presentation.dto.DiaryFormatBackupResponse;
 import kmg.sn.sn002.diary.presentation.dto.DiaryTypesResponse;
 import kmg.sn.sn002.diary.presentation.service.DiaryFormatService;
 import kmg.sn.sn002.diary.presentation.service.DiaryTypeService;
@@ -77,7 +78,7 @@ public class DiaryFormatController {
     }
 
     /**
-     * フォーマット揃えを実行する。
+     * フォーマット揃えの予定を返す。原本は書き換えない。
      *
      * @since 0.1.0
      *
@@ -86,10 +87,43 @@ public class DiaryFormatController {
      *
      * @return レスポンス
      */
-    @PostMapping("/format/align")
-    public DiaryFormatAlignResponse align(@RequestBody final DiaryFormatAlignRequest request) {
+    @PostMapping("/format/plan")
+    public DiaryFormatAlignResponse plan(@RequestBody final DiaryFormatAlignRequest request) {
 
-        final DiaryFormatAlignResponse result = this.diaryFormatService.align(request);
+        final DiaryFormatAlignResponse result = this.diaryFormatService.plan(request);
+        return result;
+
+    }
+
+    /**
+     * ルート一式をバックアップする。
+     *
+     * @since 0.1.0
+     *
+     * @return レスポンス
+     */
+    @PostMapping("/format/backup")
+    public DiaryFormatBackupResponse backup() {
+
+        final DiaryFormatBackupResponse result = this.diaryFormatService.backup();
+        return result;
+
+    }
+
+    /**
+     * フォーマット揃えを原本へ適用する。
+     *
+     * @since 0.1.0
+     *
+     * @param request
+     *                リクエスト
+     *
+     * @return レスポンス
+     */
+    @PostMapping("/format/apply")
+    public DiaryFormatAlignResponse apply(@RequestBody final DiaryFormatAlignRequest request) {
+
+        final DiaryFormatAlignResponse result = this.diaryFormatService.apply(request);
         return result;
 
     }

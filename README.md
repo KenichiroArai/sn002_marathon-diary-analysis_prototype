@@ -91,7 +91,9 @@ java -jar target/sn002_marathon-diary-analysis_prototype-0.1.0.jar
 | メソッド | パス | 内容 |
 | --- | --- | --- |
 | GET | `/api/diary/types` | マラソン日記 Excel のフォーマットタイプ洗い出し（`?refresh=true` で再走査） |
-| POST | `/api/diary/format/align` | 最新タイプへ Excel を揃える（dry-run / バックアップ / 適用） |
+| POST | `/api/diary/format/plan` | 最新タイプへ揃える予定を返す（dry-run。原本は書き換えない） |
+| POST | `/api/diary/format/backup` | 揃え前にルート一式をバックアップする |
+| POST | `/api/diary/format/apply` | 最新タイプへ Excel を揃えて原本へ適用する |
 ### 画面ルート
 
 | パス | 内容 |

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 
-import { postDiaryFormatAlign } from "../../api/postDiaryFormatAlign";
+import { postDiaryFormatApply } from "../../api/postDiaryFormatApply";
+import { postDiaryFormatBackup } from "../../api/postDiaryFormatBackup";
+import { postDiaryFormatPlan } from "../../api/postDiaryFormatPlan";
 import { useDiaryTypes } from "../../hooks/useDiaryTypes";
 import { chunkPaths } from "../../lib/chunkPaths";
 import { isDiffType, listDiffFiles } from "../../lib/compareToBaseline";
@@ -175,9 +177,9 @@ export function DiaryFormatWorkflow() {
   };
 
   /**
-   * dry-run または適用をチャンク実行する。
+   * 予定確認（dry-run）または適用をチャンク実行する。
    */
-  const runAlignChunks = async (dryRun: boolean, backup: boolean) => {
+  const runAlignChunks = async (dryRun: boolean) => {
     let result: DiaryFormatAlignFileResult[];
     abortRef.current = false;
     setBusy(true);
@@ -188,7 +190,7 @@ export function DiaryFormatWorkflow() {
 
     const collected: DiaryFormatAlignFileResult[] = [];
     const chunks = chunkPaths(selectedPaths, CHUNK_SIZE);
-    let firstChunk = true;
+    const postChunk = dryRun ? postDiaryFormatPlan : postDiaryFormatApply;
 
     try {
       for (const chunk of chunks) {
@@ -201,23 +203,7 @@ export function DiaryFormatWorkflow() {
         }
 
         setCurrentPath(chunk[0] ?? "");
-        const response = await postDiaryFormatAlign({
-          dryRun,
-          backup: backup && firstChunk,
-          paths: chunk,
-          typeIds: [],
-        });
-        firstChunk = false;
-
-        /* バックアップパスがあるか */
-        if (response.backupPath !== null) {
-          // ある場合
-
-          // 保持する
-          setBackupPath(response.backupPath);
-          setBackupDone(true);
-        }
-
+        const response = await postChunk({ paths: chunk });
         collected.push(...response.results);
         setProgressDone(collected.length);
 
@@ -462,7 +448,7 @@ export function DiaryFormatWorkflow() {
               className={`${styles.button} ${styles.buttonPrimary}`}
               disabled={busy || selectedPaths.length === 0}
               onClick={() => {
-                void runAlignChunks(true, false);
+                void runAlignChunks(true);
               }}
             >
               予定を確認（dry-run）
@@ -531,12 +517,7 @@ export function DiaryFormatWorkflow() {
                   setActionError(null);
 
                   try {
-                    const response = await postDiaryFormatAlign({
-                      dryRun: true,
-                      backup: true,
-                      paths: [],
-                      typeIds: [],
-                    });
+                    const response = await postDiaryFormatBackup();
 
                     /* バックアップパスがあるか */
                     if (response.backupPath !== null) {
@@ -549,7 +530,7 @@ export function DiaryFormatWorkflow() {
                       // 無い場合
 
                       // エラー
-                      setActionError("バックアップパスが返りませんでした");
+                      setActionError(response.message ?? "バックアップパスが返りませんでした");
                     }
                   } catch (caught: unknown) {
                     const message = caught instanceof Error ? caught.message : String(caught);
@@ -588,7 +569,7 @@ export function DiaryFormatWorkflow() {
               className={`${styles.button} ${styles.buttonPrimary}`}
               disabled={busy || !backupDone || selectedPaths.length === 0}
               onClick={() => {
-                void runAlignChunks(false, false);
+                void runAlignChunks(false);
               }}
             >
               適用する

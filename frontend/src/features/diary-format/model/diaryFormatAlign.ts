@@ -8,21 +8,23 @@ export type DiaryFormatAlignFileResult = {
   message: string;
 };
 
-/** POST /api/diary/format/align のリクエスト */
+/** POST /api/diary/format/plan・apply のリクエスト */
 export type DiaryFormatAlignRequest = {
-  dryRun: boolean;
-  backup: boolean;
   paths: string[];
-  typeIds: string[];
 };
 
-/** POST /api/diary/format/align のレスポンス */
+/** POST /api/diary/format/plan・apply のレスポンス */
 export type DiaryFormatAlignResponse = {
   dryRun: boolean;
-  backupPath: string | null;
   results: DiaryFormatAlignFileResult[];
   plannedCount: number;
   successCount: number;
   skippedCount: number;
   failedCount: number;
+};
+
+/** POST /api/diary/format/backup のレスポンス */
+export type DiaryFormatBackupResponse = {
+  backupPath: string | null;
+  message: string | null;
 };
