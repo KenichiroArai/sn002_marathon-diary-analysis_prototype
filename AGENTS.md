@@ -917,6 +917,7 @@ public class SampleClass {
 
 - README: `./README.md`
 - 画面のルール: `./frontend/AGENTS.md`
+- 設計書: `./docs/design.md`（ルールの正は AGENTS.md。設計を変えたら設計書も更新する）
 
 ## 順守
 

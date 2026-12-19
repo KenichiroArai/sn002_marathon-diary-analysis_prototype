@@ -25,6 +25,8 @@ Spring Boot（バックエンド）と Next.js（フロントエンド）を 1 �
 - 基盤ライブラリ: kmg-core / kmg-fund
 - テスト: JUnit 5 / MockMvc / JaCoCo（行・分岐カバレッジ 100%）
 
+設計書: [docs/design.md](./docs/design.md)（全体構成、日記 Excel の判別と揃えの仕様、バックエンド・フロントエンドの設計）
+
 ## 必要環境
 
 - JDK 25
