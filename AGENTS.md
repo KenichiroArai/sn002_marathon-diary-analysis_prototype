@@ -79,7 +79,7 @@ vba/                         # ローカル Excel 用マクロ（ビルド対象
 
 ## パッケージ構成のルール
 
-- `kmg.sn.sn002` の直下に、共通の `infrastructure/` と機能パッケージ（日記関連は `diary` に集約する）を置く。画面・ユースケースの違いは、クラス名の接頭辞（`DiaryType*`、`DiaryFormat*`、将来の `DiaryFile*`、`DiaryAnalysis*`、`DiaryCheck*`）とコントローラで分ける。日記とは別の業務領域ができたときだけ、新しい機能パッケージを足す
+- `kmg.sn.sn002` の直下に、共通の `infrastructure/` と機能パッケージ（日記関連は `diary` に集約する）を置く。画面・ユースケースの違いは、クラス名の接頭辞（`DiaryType*`、`DiaryFormat*`、将来の `DiaryFile*`、`DiaryAnalysis*`、`DiaryCheck*`）で分ける。コントローラは画面ごとに 1 つとし、画面名に合わせて命名する（例: フォーマット揃え画面は `DiaryFormatController`）。1 つの画面で複数のユースケースを扱うときは、コントローラは統合したまま、サービスをユースケースごとに分ける（例: `DiaryTypeService`、`DiaryFormatService`）。新しい画面を追加するときは、新しいコントローラを追加する。日記とは別の業務領域ができたときだけ、新しい機能パッケージを足す
 - 各機能パッケージは次の 5 層で構成する（機能固有の `repository/` は機能パッケージ内に置く）
 
 | 層 | 役割 |
